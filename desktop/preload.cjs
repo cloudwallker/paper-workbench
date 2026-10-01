@@ -1,0 +1,36 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+// No generic invoke, filesystem, shell, network or event object crosses this bridge.
+const call = (method, ...args) => ipcRenderer.invoke(`paper:${method}`, ...args);
+contextBridge.exposeInMainWorld('paperApi', Object.freeze({
+  listDocuments: options => call('listDocuments', options),
+  getDocument: id => call('getDocument', id),
+  importPdfs: () => call('importPdfs'),
+  readPdf: async id => new Uint8Array(await call('readPdf', id)),
+  savePages: (id, pages, pageCount) => call('savePages', id, pages, pageCount),
+  parseFailed: id => call('parseFailed', id),
+  setReadPage: (id, page) => call('setReadPage', id, page),
+  listProjects: () => call('listProjects'),
+  createProject: input => call('createProject', input),
+  addToProject: (projectId, ids) => call('addToProject', projectId, ids),
+  removeFromProject: (projectId, id) => call('removeFromProject', projectId, id),
+  listEvidence: documentId => call('listEvidence', documentId),
+  getEvidence: id => call('getEvidence', id),
+  saveEvidence: input => call('saveEvidence', input),
+  deleteEvidence: id => call('deleteEvidence', id),
+  listTasks: projectId => call('listTasks', projectId),
+  getTask: id => call('getTask', id),
+  previewTask: (projectId, documentIds) => call('previewTask', projectId, documentIds),
+  createTask: input => call('createTask', input),
+  pauseTask: id => call('pauseTask', id),
+  resumeTask: (id, options) => call('resumeTask', id, options),
+  cancelTask: id => call('cancelTask', id),
+  getSettings: () => call('getSettings'),
+  saveSettings: input => call('saveSettings', input),
+  explain: (text, purpose) => call('explain', text, purpose),
+  exportTask: (id, format) => call('exportTask', id, format),
+  listDrafts: taskId => call('listDrafts', taskId),
+  saveDraft: (taskId, value) => call('saveDraft', taskId, value),
+  generateDraft: (taskId, consent, budgetUsd) => call('generateDraft', taskId, consent, budgetUsd),
+  appInfo: () => call('appInfo'),
+}));

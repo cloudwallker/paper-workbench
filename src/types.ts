@@ -1,0 +1,47 @@
+export type Rect = [number, number, number, number];
+export type FieldKey = 'question' | 'method' | 'dataset' | 'result' | 'limitation';
+export type SelectionSource = { documentId: string; page: number; rect: Rect; text: string };
+export type PaperDocument = { id: string; sha256: string; title: string; fileName: string; pageCount: number; pages: { page: number; text: string }[]; revision: number; readPage: number; parseError: string; createdAt: string };
+export type Project = { id: string; name: string; question: string; documentIds: string[]; documentCount: number; createdAt: string };
+export type Evidence = { id: string; documentId: string; page: number; rect: Rect | null; text: string; field: FieldKey; value: string; condition: string; explanation: string; confirmed: boolean; revision: number; createdAt: string; deleted?: boolean; history?: Omit<Evidence, 'history'>[] };
+export type Cell = { field: FieldKey; value: string; status: 'supported' | 'not_reported' | 'insufficient'; sourceIds: string[]; condition: string; facts?: { value: string; condition: string; sourceIds: string[] }[] };
+export type Coverage = { total: number; done: number; failed: number; pending: number; running: number; unknown: number; cancelled: number; obsolete: number; fields: Record<FieldKey, { supported: number; notReported: number; insufficient: number }> };
+export type Job = { documentId: string; revision: number; status: string; nextChunk: number; outputs: { cells: Cell[] }[]; result: { cells: Cell[] } | null; cost: number; error: string };
+export type Settings = { baseUrl: string; model: string; inputPrice: number; outputPrice: number; hasKey?: boolean; encryptionAvailable?: boolean };
+export type Task = { id: string; projectId: string; question: string; documentIds: string[]; revisions: Record<string, number>; sources?: Record<string, {id:string;page:number;text:string}[]>; fields: { key: FieldKey; label: string }[]; mode: 'evidence' | 'model'; settings: Settings | null; budgetUsd: number; status: string; stale: boolean; createdAt: string; items: Job[]; totalCost: number; coverage: Coverage };
+export type Draft = { id: string; taskId: string; text: string; kind: string; createdAt: string };
+export type Manifest = { documentCount: number; requests: number; characters: number; missingText: number; estimatedCost: number; baseUrl: string; model: string };
+export type PaperApi = {
+  listDocuments: (options?: { projectId?: string; search?: string; offset?: number; limit?: number }) => Promise<{ items: PaperDocument[]; total: number }>;
+  getDocument: (id: string) => Promise<PaperDocument>;
+  importPdfs: () => Promise<PaperDocument[]>;
+  readPdf: (id: string) => Promise<Uint8Array>;
+  savePages: (id: string, pages: { page: number; text: string }[], pageCount: number) => Promise<PaperDocument>;
+  parseFailed: (id: string) => Promise<void>;
+  setReadPage: (id: string, page: number) => Promise<void>;
+  listProjects: () => Promise<Project[]>;
+  createProject: (input: { name: string; question: string }) => Promise<Project>;
+  addToProject: (projectId: string, ids: string[]) => Promise<Project>;
+  removeFromProject: (projectId: string, id: string) => Promise<Project>;
+  listEvidence: (documentId: string) => Promise<Evidence[]>;
+  getEvidence: (id: string) => Promise<Evidence>;
+  saveEvidence: (input: Partial<Evidence> & { documentId: string; page: number; text: string; field: FieldKey; value: string }) => Promise<Evidence>;
+  deleteEvidence: (id: string) => Promise<void>;
+  listTasks: (projectId?: string) => Promise<Task[]>;
+  getTask: (id: string) => Promise<Task>;
+  previewTask: (projectId: string, documentIds?: string[]) => Promise<Manifest>;
+  createTask: (input: { projectId: string; documentIds?: string[]; mode: 'evidence' | 'model'; budgetUsd?: number; consent?: boolean }) => Promise<Task>;
+  pauseTask: (id: string) => Promise<void>;
+  resumeTask: (id: string, options?: { retryUnknown?: boolean; retryFailed?: boolean; budgetUsd?: number }) => Promise<void>;
+  cancelTask: (id: string) => Promise<void>;
+  getSettings: () => Promise<Settings>;
+  saveSettings: (input: Settings & { apiKey?: string; clearKey?: boolean }) => Promise<Settings>;
+  explain: (text: string, purpose: 'translate' | 'explain') => Promise<{ text: string; cost: number }>;
+  exportTask: (id: string, format: 'markdown' | 'bibtex') => Promise<{ cancelled: boolean; fileName?: string }>;
+  listDrafts: (taskId: string) => Promise<Draft[]>;
+  saveDraft: (taskId: string, value: string) => Promise<Draft>;
+  generateDraft: (taskId: string, consent: boolean, budgetUsd: number) => Promise<Draft>;
+  appInfo: () => Promise<{ version: string; dataDir: string }>;
+};
+
+declare global { interface Window { paperApi: PaperApi } }
