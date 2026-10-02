@@ -12,7 +12,7 @@ export function buildSources(document) {
     for (let offset = 0, chunk = 0; offset < text.length; offset += 4000, chunk++) {
       const piece = text.slice(offset, offset + 4000);
       if (length + piece.length > 12000 && group.length) { groups.push(group); group = []; length = 0; }
-      group.push({ id: `${document.id}:p${page.page}:c${chunk}`, page: page.page, text: piece });
+      group.push({ id: `${document.id}:p${page.page}:c${chunk}`, page: page.page, text: piece, label: page.label ?? '', fingerprint: document.sha256, parseVersion: document.parseVersion ?? 'pdfjs-text-v1' });
       length += piece.length;
     }
   }
@@ -22,7 +22,7 @@ export function buildSources(document) {
 
 export function coverage(task) {
   const c = { total: task.documentIds.length, done: 0, failed: 0, pending: 0, running: 0, unknown: 0, cancelled: 0, obsolete: 0, fields: {} };
-  for (const field of task.fields ?? FIELDS) c.fields[field.key] = { supported: 0, notReported: 0, insufficient: 0 };
+  for (const field of task.fields ?? FIELDS) c.fields[field.key] = { supported: 0, notReported: 0, insufficient: 0, confirmed: 0, needsReview: 0 };
   for (const item of task.items) {
     if (item.status in c && typeof c[item.status] === 'number') c[item.status]++;
     else c.pending++;
@@ -30,6 +30,8 @@ export function coverage(task) {
     for (const cell of item.result?.cells ?? []) {
       const stat = c.fields[cell.field];
       if (!stat) continue;
+      if (cell.confirmed) stat.confirmed++;
+      if (task.impacts?.some(i => i.documentId === item.documentId && i.fields.includes(cell.field))) stat.needsReview++;
       if (cell.status === 'supported' && cell.sourceIds?.length) stat.supported++;
       else if (cell.status === 'not_reported') stat.notReported++;
       else stat.insufficient++;
@@ -42,7 +44,8 @@ function factsOf(cell) {
   if (cell.status !== 'supported') return [];
   const entries = Array.isArray(cell.facts) ? cell.facts : [cell];
   return entries.filter(fact => fact.value && fact.sourceIds?.length).map(fact => ({
-    value: fact.value, condition: fact.condition ?? '', sourceIds: [...new Set(fact.sourceIds)]
+    value: fact.value, condition: fact.condition ?? '', sourceIds: [...new Set(fact.sourceIds)],
+    ...Object.fromEntries(['unit','metric','topic'].filter(k => fact[k] !== undefined && fact[k] !== '').map(k => [k,fact[k]]))
   }));
 }
 
@@ -69,9 +72,39 @@ export function combineCells(outputs, fields = FIELDS) {
 }
 
 export function evidenceCells(evidence, fields = FIELDS) {
-  return combineCells([{ cells: evidence.filter(e => e.confirmed).map(e => ({
-    field: e.field, value: e.value, condition: e.condition ?? '', status: 'supported', sourceIds: [`ev:${e.id}:r${e.revision}`]
+  const cells = combineCells([{ cells: evidence.filter(e => e.confirmed).map(e => ({
+    field: e.field, value: e.value + (e.unit ? ` ${e.unit}` : ''), condition: e.condition ?? '', status: 'supported', sourceIds: [`ev:${e.id}:r${e.revision}`],
+    ...Object.fromEntries(['unit','metric','topic'].filter(k => e[k]).map(k => [k,e[k]]))
   })) }], fields);
+  return cells.map(cell => ({ ...cell, confirmed: cell.status === 'supported' }));
+}
+
+/** Exact, explicit research conditions; missing labels never imply comparability. */
+export function taskGroups(task) {
+  const by = task.groupingRules?.by?.length ? task.groupingRules.by : ['dataset','metric','condition'];
+  const labels = { topic:'主题',dataset:'数据集',metric:'指标',condition:'实验条件' };
+  const groups = new Map();
+  for (const item of task.items) {
+    const meta = task.paperMetadata?.[item.documentId] ?? {};
+    const cells = item.result?.cells ?? [];
+    const data = Object.fromEntries(by.map(key => [key, String(meta[key] || (key === 'dataset' ? cells.find(c=>c.field==='dataset' && c.status==='supported')?.value : key === 'condition' ? [...new Set(cells.flatMap(c=>(c.facts ?? [c]).map(f=>f.condition).filter(Boolean)))].join('；') : '') || '').trim()]));
+    const id = JSON.stringify(by.map(key=>[key,data[key]]));
+    if (!groups.has(id)) groups.set(id,{id,label:by.map(key=>`${labels[key]}：${data[key] || '未标注'}`).join(' · '),documentIds:[],comparable:by.every(key=>!!data[key]),notes:[],members:[]});
+    const group = groups.get(id); group.documentIds.push(item.documentId); group.members.push(item);
+  }
+  return [...groups.values()].map(({members,...group})=>{
+    const conditions=members.map(item=>{
+      const meta=task.paperMetadata?.[item.documentId] ?? {},cells=item.result?.cells ?? [];
+      const facts=cells.filter(c=>c.field==='result').flatMap(c=>c.facts ?? [c]);
+      return {dataset:meta.dataset || cells.find(c=>c.field==='dataset'&&c.status==='supported')?.value || '',metric:meta.metric || [...new Set(facts.map(f=>f.metric).filter(Boolean))].join('；'),condition:meta.condition || [...new Set(facts.map(f=>f.condition).filter(Boolean))].join('；')};
+    });
+    group.comparable=group.comparable && ['dataset','metric','condition'].every(k=>conditions.every(c=>!!c[k]) && new Set(conditions.map(c=>c[k])).size===1);
+    if (!group.comparable) group.notes.push('实验数据集、指标或条件缺失/不同：不可直接比较或排名。');
+    const results = [...new Set(members.flatMap(i=>i.result?.cells.filter(c=>c.field==='result' && c.status==='supported').flatMap(c=>(c.facts ?? [c]).map(f=>f.value)) ?? []))];
+    if (results.length>1) group.notes.push('同组结果值不同：保留分歧，需核对基线、单位和否定条件；不自动排名。');
+    if (members.some(i=>i.status!=='done')) group.notes.push('本组有未完成或失败论文，结论仅覆盖已取得证据。');
+    return group;
+  });
 }
 
 export function sourcePage(sourceId) {
@@ -81,7 +114,7 @@ export function sourcePage(sourceId) {
 
 function safeCell(value) { return String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('|', '\\|').replace(/\r\n?|\n/g, '<br>'); }
 
-export function exportMarkdown(task, documents, draft = '') {
+export function exportMarkdown(task, documents, draft = '', { sourceRecords = {}, partialReview = '', additionalSourceIds = [], draftKind = '' } = {}) {
   const c = coverage(task);
   const byId = new Map(documents.map(d => [d.id, d]));
   const fields = task.fields ?? FIELDS;
@@ -104,14 +137,25 @@ export function exportMarkdown(task, documents, draft = '') {
   lines.push('', '## 字段覆盖', '');
   for (const field of fields) {
     const stat = c.fields[field.key];
-    lines.push(`- ${field.label}：有证据 ${stat.supported}/${c.total}，未报告 ${stat.notReported}，证据不足 ${stat.insufficient}。`);
+    lines.push(`- ${field.label}：有证据 ${stat.supported}/${c.total}，未报告 ${stat.notReported}，证据不足 ${stat.insufficient}，用户确认 ${stat.confirmed}，待复核 ${stat.needsReview}。`);
   }
-  if (draft) lines.push('', '## 综述草稿', '', draft);
+  lines.push('', '## 分组与修订范围', '', `选择方式：${task.scopeMode === 'subset' ? '用户明确子集' : '项目范围'}；规则：${(task.groupingRules?.by ?? ['dataset','metric','condition']).join(', ')}。`);
+  if (task.scopeChanged) lines.push('项目成员或规则已变化；此结果仍对应原快照，全局断言待复核。');
+  for (const group of taskGroups(task)) lines.push(`- ${group.label}：${group.documentIds.length} 篇。${group.notes.join(' ')}`);
+  for (const impact of task.impacts ?? []) lines.push(`- 待复核 ${impact.documentId ?? '项目'} / ${impact.fields.join(', ')}：${impact.reason}`);
+  if (draft) lines.push('', draftKind === 'manual' ? '## 人工定稿（本次导出优先）' : '## 综述草稿', '', draft);
+  if (partialReview) lines.push('', '## 部分综述检查点（全局综述尚未完成）', '', partialReview);
   lines.push('', '## 原始来源', '');
-  const refs = [...new Set(task.items.flatMap(i => i.result?.cells.flatMap(cell => [...(cell.sourceIds ?? []), ...factsOf(cell).flatMap(fact => fact.sourceIds)]) ?? []))];
+  const records=Object.fromEntries(Object.values(task.sources ?? {}).flat().map(s=>[s.id,s]));
+  for(const [id,record] of Object.entries(sourceRecords))records[id]={...records[id],...record};
+  const refs = [...new Set([...task.items.flatMap(i => i.result?.cells.flatMap(cell => [...(cell.sourceIds ?? []), ...factsOf(cell).flatMap(fact => fact.sourceIds)]) ?? []), ...additionalSourceIds])];
   for (const ref of refs) {
-    const page = sourcePage(ref);
-    lines.push(`- ${ref}${page ? `：PDF 物理页 ${page}` : '：人工证据卡，请在应用内核对原文'}。`);
+    const source=records[ref],page=source?.page ?? sourcePage(ref);
+    lines.push(`- ${ref}${page ? `：PDF 物理页 ${page}` : '：来源页未知'}；印刷页码：${source?.pageLabel || source?.label || 'PDF 未提供'}；解析版本：${source?.parseVersion || '未记录'}。`);
+    if(source?.fingerprint)lines.push(`  文件指纹：${source.fingerprint}`);
+    if(source?.rect)lines.push(`  归一化坐标：[${source.rect.join(', ')}]`);
+    if(source?.text)lines.push('',...source.text.split(/\r?\n/).map(line=>`> ${line}`),'');
+    else lines.push('  原文快照未找到，须在应用中核对历史证据；不得视为已核验引用。');
   }
   lines.push('', '实验条件不同的结果不可直接排名；引用存在不等于已经完成事实或数学验证。');
   return lines.join('\n');

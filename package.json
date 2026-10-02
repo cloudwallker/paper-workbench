@@ -1,11 +1,13 @@
 {
   "name": "paper-workbench",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "本地论文精读与持续扩展的研究工作台 | Local evidence-based paper reading and research workspace",
   "type": "module",
   "main": "desktop/main.mjs",
-  "engines": { "node": ">=24.15.0" },
+  "engines": {
+    "node": ">=24.15.0"
+  },
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "start": "electron .",
@@ -35,9 +37,20 @@
     "appId": "io.paperworkbench.reader",
     "productName": "论文AI阅读器",
     "electronDist": "node_modules/electron/dist",
-    "directories": { "output": "release" },
-    "files": ["dist/renderer/**/*", "desktop/**/*", "package.json"],
-    "win": { "target": "dir", "signAndEditExecutable": false },
+    "afterPack": "scripts/after-pack.cjs",
+    "directories": {
+      "output": "release/v2"
+    },
+    "files": [
+      "!node_modules/**/*",
+      "dist/renderer/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "dir",
+      "signAndEditExecutable": false
+    },
     "asar": true
   }
 }

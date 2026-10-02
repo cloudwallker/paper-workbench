@@ -11,7 +11,7 @@ const execute = promisify(execFile);
 const ROOT = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const TEST_ROOT = join(ROOT, 'test-results');
 const launcher = join(ROOT, '启动阅读器.cmd');
-const executable = join(ROOT, 'release', 'win-unpacked', '论文AI阅读器.exe');
+const executable = join(ROOT, 'release', 'v2', 'win-unpacked', '论文AI阅读器.exe');
 const quotePs = value => `'${value.replaceAll("'", "''")}'`;
 
 async function ownedProcessTree(helperPid) {
@@ -54,6 +54,7 @@ test('原生批处理启动入口能解析并启动隔离桌面，无 inspector 
   const dataDir = mkdtempSync(join(TEST_ROOT, 'launcher-profile-'));
   const environment = { ...process.env, PAPER_DATA_DIR: dataDir, PAPER_START_HIDDEN: '1' };
   // Retain all other inherited variables to isolate launcher formatting.
+  environment.ELECTRON_RUN_AS_NODE = '1'; // Launcher must clear this inherited setting.
   const bytes = readFileSync(launcher);
   const text = bytes.toString('utf8');
   const child = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `call "${launcher}"`], {
@@ -82,6 +83,7 @@ test('原生批处理启动入口能解析并启动隔离桌面，无 inspector 
       runAsNodeInherited: Object.hasOwn(environment, 'ELECTRON_RUN_AS_NODE'),
     }));
     assert.equal(exitCode, 0, '原生 CMD 必须成功解析启动脚本');
+    assert.equal((text.match(/(?<!\r)\n/g) ?? []).length, 0, '启动器必须保留CRLF，防止Windows解析闪退');
     assert.equal(existsSync(database), true, '实际打包程序应启动并创建新的隔离数据库');
     assert.ok(owned.length > 0, '启动的原生应用应仍存活，而非启动即退出');
   } finally {

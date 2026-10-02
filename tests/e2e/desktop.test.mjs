@@ -110,7 +110,9 @@ test('真实中文 CID PDF 在离线应用协议下提取、显示并加载字�
     await expect(page.getByText('1 篇论文',{exact:true})).toBeVisible();
     await expect(page.locator('.parse-progress')).toHaveCount(0,{timeout:30000});
     const papers=await page.evaluate(()=>window.paperApi.listDocuments());
-    assert.match(papers.items[0].pages[0].text,/中文论文离线阅读/);
+    assert.deepEqual(papers.items[0].pages,[],'列表只传元数据，不搬运整篇文本');
+    const document=await page.evaluate(id=>window.paperApi.getDocument(id),papers.items[0].id);
+    assert.match(document.pages[0].text,/中文论文离线阅读/);
     await page.getByRole('button',{name:'打开 cjk-reading',exact:true}).click();
     await expect(page.locator('.paper-reader-text-layer')).toContainText('保留实验条件与原文来源');
     await expect(page.locator('.paper-reader-error')).toHaveCount(0);

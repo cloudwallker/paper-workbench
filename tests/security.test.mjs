@@ -151,21 +151,22 @@ test('PDF 读取仅用已登记 ID，并从应用目录读取，不接受原始�
   for (const url of ['paper://other/index.html', 'paper://app/%2e%2e%2fsecret', 'paper://app/%5csecret', 'paper://app/C:%5csecret']) assert.throws(() => resolveStaticPath(url, directory));
 });
 
-test('分批草稿覆盖每项证据并保留人工版本，未全局归纳有明确状态', async t => {
+test('分层草稿覆盖每项证据并完成全局归纳，人工版本保留', async t => {
   const { createPaperService } = await import('../desktop/main.mjs');
   const { directory, store, project, documents } = await fixture(t, 137);
   const task = store.createTask({ projectId: project.id, mode: 'evidence' });
   for (const d of documents) store.saveJob(task.id, d.id, { status: 'done', result: { cells: [{ field: 'method', value: 'v'.repeat(1000), status: 'supported', sourceIds: [`${d.id}:p1:c0`], condition: '' }] } });
   store.setTaskStatus(task.id, 'done');
   const manual = store.saveDraft(task.id, '人工稿必须保留');
-  const seen = [], provider = { estimateCost: () => 0.01, async synthesize(_settings, input) { seen.push(...input.cells.map(c => c.sourceIds[0])); return { paragraphs: [{ text: '本组证据概述', sourceIds: input.sourceIds }], cost: 0.01 }; } };
+  const seen = [], levels=[],provider = { estimateCost: () => 0.01, async synthesize(_settings, input) { levels.push(input.context.scope); if(input.context.scope==='规则分组内原始事实归纳') seen.push(...input.cells.map(c => c.sourceIds[0])); return { paragraphs: [{ text: '本组证据概述', sourceIds: input.sourceIds }], cost: 0.01 }; } };
   const service = createPaperService({ store, dataDir: directory, vault: { get: () => 'test-key', has: () => true, encryptionAvailable: () => true }, provider });
   await assert.rejects(service.generateDraft(task.id, false, 1));
   const draft = await service.generateDraft(task.id, true, 1);
   assert.equal(new Set(seen).size, 137);
   assert.equal(seen.length, 137);
   assert.match(draft.text, /分组/);
-  assert.match(draft.text, /未.*全局/);
+  assert.match(draft.text, /全局/);
+  assert.ok(levels.some(level=>level.includes('跨组') || level.includes('综合')));
   assert.equal(store.listDrafts(task.id).find(d => d.id === manual.id).text, '人工稿必须保留');
   assert.notEqual(draft.id, manual.id);
 });

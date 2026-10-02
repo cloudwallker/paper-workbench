@@ -54,6 +54,13 @@ function reply(response, content, statusCode = 200) {
   response.end(JSON.stringify(content));
 }
 
+test('evidence answers reject unsupported claims without references while preserving metering',async t=>{
+  let answer='Accuracy is 99%.';const {baseUrl}=await serve(t,(_req,res)=>reply(res,envelope({answer,background:'',sourceIds:[]})));
+  const settings={...cloudSettings,baseUrl};
+  await assert.rejects(api('answerEvidence')(settings,{question:'Accuracy?',sources},{apiKey:key}),error=>error.cost===.006);
+  answer='证据不足：本次片段未报告准确率。';const result=await api('answerEvidence')(settings,{question:'Accuracy?',sources},{apiKey:key});assert.deepEqual(result.sourceIds,[]);
+});
+
 async function serve(t, handler) {
   const requests = [];
   const server = http.createServer(async (request, response) => {

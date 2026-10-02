@@ -24,6 +24,7 @@ export default function SettingsView({ onMessage, onError }: Props) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
+  const [exporting,setExporting]=useState(false);
   const mounted = useRef(false);
   const pending = useRef(false);
   const callbacks = useRef({ onMessage, onError });
@@ -128,9 +129,15 @@ export default function SettingsView({ onMessage, onError }: Props) {
       if (mounted.current) setBusy(false);
     }
   }
+  async function exportLocal(kind:'backup'|'diagnostics'){
+    setExporting(true);
+    try{const result=await(kind==='backup'?api.exportBackup():api.exportDiagnostics());if(!result.cancelled){const message=kind==='backup'?'备份已导出，模型凭据未包含在备份中。':'脱敏诊断已导出，不包含原文、密钥或个人路径。';setStatus({text:message,error:false});callbacks.current.onMessage(message);}}
+    catch(error){reportError(error);}finally{if(mounted.current)setExporting(false);}
+  }
 
   const disabled = loading || busy || !saved;
   const encryptionAvailable = saved?.encryptionAvailable === true;
+  const zeroRates = !!form.inputPrice.trim() && !!form.outputPrice.trim() && Number(form.inputPrice)===0 && Number(form.outputPrice)===0;
 
   return <section aria-labelledby={`${id}-title`}>
     <header className="view-header">
@@ -165,6 +172,7 @@ export default function SettingsView({ onMessage, onError }: Props) {
             value={form.outputPrice} disabled={disabled} aria-describedby={`${id}-price-hint`}
             onChange={event => update('outputPrice', event.target.value)} />
           <p className="hint" id={`${id}-price-hint`}>单价由你填写，用于费用估计，并非官方现价。填 0 会按零单价计算，不代表服务免费。</p>
+          {zeroRates && <p className="notice warning" role="note">输入与输出费率均为 0，供应商账单估算未知。应用会按当前零费率记为 $0，不代表供应商免费；请填写费率或核对供应商账单。</p>}
 
           <label htmlFor={`${id}-key`}>API 密钥</label>
           <input id={`${id}-key`} type="password" value={apiKey} disabled={disabled || !encryptionAvailable}
@@ -193,9 +201,15 @@ export default function SettingsView({ onMessage, onError }: Props) {
         <p><strong>应用版本：</strong>{info?.version ?? (loading ? '正在读取…' : '读取失败')}</p>
         <p><strong>数据目录：</strong></p>
         <p className="hint" style={{ overflowWrap: 'anywhere' }}>{info?.dataDir ?? (loading ? '正在读取…' : '读取失败，请重新加载。')}</p>
+        <div className="button-row"><button type="button" className="secondary" disabled={exporting || loading} onClick={()=>void exportLocal('backup')}>导出本地备份</button><button type="button" className="secondary" disabled={exporting || loading} onClick={()=>void exportLocal('diagnostics')}>导出脱敏诊断</button></div>
+        <p className="hint">备份包含一致的 SQLite 快照、论文 PDF、证据与任务检查点，不包含模型凭据。恢复时先关闭本应用，再将数据库与 documents 文件夹复制到新的数据目录；重新配置模型密钥。</p>
+        <p className="hint">诊断仅导出版本、状态统计与费用账本，方便排查运行问题；不包含论文原文、个人路径或密钥。导出后由你决定是否分享。</p>
+        <h2>运行与依赖</h2>
+        <p className="hint">便携 Windows 运行包包含 Electron 运行时、PDF.js 本地解析资源与 SQLite；解压到可写目录后使用启动脚本，无需安装 Node.js。首次运行需有可写的数据目录。</p>
+        <p className="hint">导入、全文查找、裁图、标签、人工证据与本地比较可以离线使用。问答、符号解释、模型提取和全局综述需要你配置可访问的兼容模型服务。扫描 PDF 的无文字页面暂不含 OCR，需手工补充证据。</p>
         <h2>内容发送边界</h2>
         <p className="hint">PDF、证据和可编辑稿保存在本机。本地解析与整理不调用模型。</p>
-        <p className="hint">主动翻译或解释会发送选中文字。确认模型抽取任务后，任务论文的可提取文字会分批发送；生成稿会发送已有表格字段与来源标识。内容发往你配置的服务，PDF 文件本身不上传。</p>
+        <p className="hint">主动翻译或解释会发送选中文字。证据问答需确认本次原文范围与问题；裁图仅本地保存。确认模型抽取任务后，任务论文的可提取文字会分批发送；全局综述发送已有表格字段、来源标识与中间段落。内容发往你配置的服务，PDF 文件本身不上传。</p>
         <p className="notice">请先核对模型任务的发送预览与费用预算。取消任务无法撤回已经发送的请求，相关费用可能仍会产生。</p>
         <p className="hint">密钥仅由主进程交给指定模型服务，并通过系统凭据加密保存；设置页只读取是否已保存的标记。</p>
       </section>

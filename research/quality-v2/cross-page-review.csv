@@ -1,0 +1,21 @@
+﻿paper_id,split,candidate_reference_label,candidate_reference_page,candidate_target_page,source_url,expected_relation,independent_annotator,app_jump_result,review_status,notes
+P01,dev,Table 2,6,7,https://arxiv.org/abs/2005.11401v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P02,dev,Table 2,5,6,https://arxiv.org/abs/2004.04906v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P03,dev,Figure 1,2,3,https://arxiv.org/abs/2002.08909v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P04,dev,,,,https://arxiv.org/abs/2007.01282v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P05,dev,Table 3,8,9,https://arxiv.org/abs/2112.04426v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P06,dev,Table 4,11,12,https://arxiv.org/abs/2208.03299v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P07,dev,Figure 1,2,1,https://arxiv.org/abs/2004.12832v1,,,,待独立人工确认,原页抽查记录：p2引用Figure 1、图注在p1；未运行应用跨页回跳
+P08,dev,Figure 1,3,4,https://arxiv.org/abs/2112.01488v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P09,dev,Figure 1,1,2,https://arxiv.org/abs/2104.06967v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P10,dev,Table 1,3,4,https://arxiv.org/abs/2107.05720v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P11,dev,Figure 1,2,4,https://arxiv.org/abs/2212.10496v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P12,dev,Figure 1,2,3,https://arxiv.org/abs/2305.06983v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P13,locked,Figure 1,1,2,https://arxiv.org/abs/2212.10509v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P14,locked,Figure 1,1,2,https://arxiv.org/abs/2301.12652v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P15,locked,Figure 1,1,2,https://arxiv.org/abs/2310.11511v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P16,locked,Figure 5,1,5,https://arxiv.org/abs/2307.03172v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P17,locked,Figure 1,1,2,https://arxiv.org/abs/2403.14403v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P18,locked,Figure 1,2,8,https://arxiv.org/abs/2405.14831v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P19,locked,Figure 1,1,2,https://arxiv.org/abs/2406.15319v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确
+P20,locked,Table 11,2,11,https://arxiv.org/abs/2408.04259v1,,,,待独立人工确认,相同图表编号出现在不同页仅作候选，不证明引用语义正确

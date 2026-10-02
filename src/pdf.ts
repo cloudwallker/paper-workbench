@@ -91,15 +91,16 @@ export async function loadPdf(id: string): Promise<PDFDocumentProxy> {
   return pdf;
 }
 
-export async function extractPages(id: string, onProgress?: (completed: number, total: number) => void): Promise<{ pageCount: number; pages: { page: number; text: string }[] }> {
+export async function extractPages(id: string, onProgress?: (completed: number, total: number) => void): Promise<{ pageCount: number; pages: { page: number; label?: string; text: string }[] }> {
   const lease = await acquirePdf(id);
   try {
-    const pages: { page: number; text: string }[] = [];
+    const pages: { page: number; label?: string; text: string }[] = [];
+    const labels = await lease.pdf.getPageLabels();
     for (let number = 1; number <= lease.pdf.numPages; number += 1) {
       const page = await lease.pdf.getPage(number);
       const content = await page.getTextContent();
       const text = content.items.map(item => 'str' in item ? `${item.str}${item.hasEOL ? '\n' : ' '}` : '').join('').trim();
-      pages.push({ page: number, text });
+      pages.push({ page: number, text, ...(labels?.[number - 1] ? { label: labels[number - 1] } : {}) });
       onProgress?.(number, lease.pdf.numPages);
     }
     return { pageCount: lease.pdf.numPages, pages };

@@ -1,0 +1,13 @@
+研读 · 论文 AI 阅读器 0.2.0
+Paper Workbench — local PDF reading, evidence comparison and resumable review drafts.
+
+1. 先关闭正在运行的旧版，解压并保留整个文件夹。
+2. 双击“启动阅读器.cmd”或“论文AI阅读器.exe”。不需另装Node.js。
+3. 导入原版PDF，全文查找并保存人工证据；项目比较默认离线，没有固定篇数上限。
+4. 模型功能需用户自行配置服务与密钥，逐次确认发送范围。费率0不表示服务免费。
+5. 任务与综述保留检查点；未知请求可能已收费，重试仍须预留历史费用。
+6. 更新前先在模型设置中导出备份。备份含论文及研究数据，不含模型凭据。
+7. 人工稿优先导出；来源合法不等于事实已经人工验证。真实论文定位与语义验收仍待独立评审。
+
+请保留LICENSE、LICENSE.electron.txt、LICENSES.chromium.html和third-party-licenses中的授权文件。
+源项目README与docs/验收.md提供详细操作和验收边界。

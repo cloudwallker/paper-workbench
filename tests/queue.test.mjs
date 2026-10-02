@@ -169,3 +169,21 @@ test('暂停保留在途已完成结果但不启动下一块，恢复继续', as
   await queue.resume(task.id); assert.equal(calls, 3); assert.equal(store.getTask(task.id).status, 'done');
   store.close();
 });
+
+test('未知请求保留估计费用预留，原预算不足时明确重试也不再发送',async t=>{
+  const {store,project}=setup();t.after(()=>store.close());let calls=0;
+  const queue=createQueue(store,{provider:{estimateCost:()=>.6,extractFields:async(_s,input)=>{calls++;if(calls===1)throw Object.assign(new Error('network lost'),{uncertain:true});return response(input.sources,.6);}}});
+  const task=store.createTask({projectId:project.id,mode:'model',settings,budgetUsd:1});await queue.start(task.id);
+  await queue.resume(task.id,{retryUnknown:true});assert.equal(calls,1);assert.equal(store.getTask(task.id).status,'paused');assert.equal(store.getTask(task.id).reservedEstimatedCostUsd,.6);
+  await queue.resume(task.id,{budgetUsd:2});assert.equal(calls,2);assert.equal(store.getTask(task.id).totalCost,.6);assert.equal(store.getTask(task.id).reservedEstimatedCostUsd,.6);
+});
+
+test('请求收据和任务检查点原子提交，故障回滚不会留下已记账未保存的中间状态',t=>{
+  const {store,project,ids}=setup();t.after(()=>store.close());const task=store.createTask({projectId:project.id,mode:'model',settings,budgetUsd:2});
+  store.saveJob(task.id,ids[0],{status:'running'});store.saveRequest('atomic-request',{kind:'extraction',taskId:task.id,status:'sending',estimate:.6});
+  const original=store.saveRequest;store.saveRequest=(...args)=>{original(...args);throw new Error('Injected before commit');};
+  const result=response([{id:`${ids[0]}:p1:c0`}],.6),patch={status:'done',nextChunk:1,cost:.6,outputs:[result],result:{cells:result.cells}},receipt={id:'atomic-request',snapshot:{kind:'extraction',taskId:task.id,status:'received',cost:.6}};
+  assert.throws(()=>store.saveJob(task.id,ids[0],patch,receipt),/Injected/);
+  assert.equal(store.listRequests()[0].status,'sending');assert.equal(store.getTask(task.id).totalCost,0);assert.equal(store.getTask(task.id).items[0].status,'running');
+  store.saveRequest=original;store.saveJob(task.id,ids[0],patch,receipt);assert.equal(store.listRequests()[0].status,'received');assert.equal(store.getTask(task.id).totalCost,.6);assert.equal(store.getTask(task.id).items[0].nextChunk,1);
+});

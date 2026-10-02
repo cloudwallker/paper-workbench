@@ -1,0 +1,168 @@
+{
+  "date": "2026-10-02",
+  "kind": "真实隐藏Windows 0.2.0运行包；合成元数据及离线队列，不代表真实论文、模型吞吐或语义准确率",
+  "hardware": {
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "logicalCpus": 20,
+    "memoryBytes": 16849293312
+  },
+  "metadata": {
+    "total": 1000,
+    "firstPage": 40,
+    "startToFirst40CardsMs": 799.3409000000001,
+    "payloadBytes": 15064,
+    "fullTextSent": false
+  },
+  "runs": [
+    {
+      "selected": 3,
+      "done": 3,
+      "failed": 0,
+      "pending": 0,
+      "elapsedMs": 48.40450000000055,
+      "recordedCostUsd": 0
+    },
+    {
+      "selected": 10,
+      "done": 10,
+      "failed": 0,
+      "pending": 0,
+      "elapsedMs": 74.71410000000014,
+      "recordedCostUsd": 0
+    },
+    {
+      "selected": 50,
+      "done": 50,
+      "failed": 0,
+      "pending": 0,
+      "elapsedMs": 298.34310000000005,
+      "recordedCostUsd": 0
+    },
+    {
+      "selected": 100,
+      "done": 100,
+      "failed": 0,
+      "pending": 0,
+      "elapsedMs": 648.9727000000003,
+      "recordedCostUsd": 0
+    }
+  ],
+  "memorySamples": [
+    [
+      {
+        "type": "Browser",
+        "workingSetKiB": 110992,
+        "peakWorkingSetKiB": 110992
+      },
+      {
+        "type": "GPU",
+        "workingSetKiB": 130168,
+        "peakWorkingSetKiB": 130168
+      },
+      {
+        "type": "Utility",
+        "workingSetKiB": 48384,
+        "peakWorkingSetKiB": 48384
+      },
+      {
+        "type": "Tab",
+        "workingSetKiB": 98200,
+        "peakWorkingSetKiB": 98200
+      }
+    ],
+    [
+      {
+        "type": "Browser",
+        "workingSetKiB": 110808,
+        "peakWorkingSetKiB": 112644
+      },
+      {
+        "type": "GPU",
+        "workingSetKiB": 138756,
+        "peakWorkingSetKiB": 140552
+      },
+      {
+        "type": "Utility",
+        "workingSetKiB": 48384,
+        "peakWorkingSetKiB": 48384
+      },
+      {
+        "type": "Tab",
+        "workingSetKiB": 100348,
+        "peakWorkingSetKiB": 100348
+      }
+    ],
+    [
+      {
+        "type": "Browser",
+        "workingSetKiB": 112448,
+        "peakWorkingSetKiB": 112744
+      },
+      {
+        "type": "GPU",
+        "workingSetKiB": 152620,
+        "peakWorkingSetKiB": 153736
+      },
+      {
+        "type": "Utility",
+        "workingSetKiB": 48384,
+        "peakWorkingSetKiB": 48384
+      },
+      {
+        "type": "Tab",
+        "workingSetKiB": 100896,
+        "peakWorkingSetKiB": 101492
+      }
+    ],
+    [
+      {
+        "type": "Browser",
+        "workingSetKiB": 114192,
+        "peakWorkingSetKiB": 114768
+      },
+      {
+        "type": "GPU",
+        "workingSetKiB": 152620,
+        "peakWorkingSetKiB": 153736
+      },
+      {
+        "type": "Utility",
+        "workingSetKiB": 48384,
+        "peakWorkingSetKiB": 48384
+      },
+      {
+        "type": "Tab",
+        "workingSetKiB": 102376,
+        "peakWorkingSetKiB": 103612
+      }
+    ],
+    [
+      {
+        "type": "Browser",
+        "workingSetKiB": 121848,
+        "peakWorkingSetKiB": 123264
+      },
+      {
+        "type": "GPU",
+        "workingSetKiB": 152612,
+        "peakWorkingSetKiB": 153736
+      },
+      {
+        "type": "Utility",
+        "workingSetKiB": 48384,
+        "peakWorkingSetKiB": 48384
+      },
+      {
+        "type": "Tab",
+        "workingSetKiB": 109312,
+        "peakWorkingSetKiB": 112008
+      }
+    ]
+  ],
+  "memory": {
+    "scope": "仅本测试app.getAppMetrics；各采样时点工作集之和与各进程峰值之和，后者不等于同时发生的OS绝对峰值",
+    "maxSampledWorkingSetKiB": 432156,
+    "maxSumProcessPeakWorkingSetKiB": 437392
+  },
+  "requestLedgerCount": 0
+}

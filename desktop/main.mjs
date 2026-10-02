@@ -1,13 +1,15 @@
 import fs from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
 import { createStore } from './store.mjs';
 import { createQueue } from './queue.mjs';
+import { createReviewWorkflow, reviewBudgetStatus } from './review-workflow.mjs';
 import { createVault } from './vault.mjs';
 import * as defaultProvider from './provider.mjs';
-import { buildSources, exportMarkdown, exportBibtex } from './domain.mjs';
+import { buildSources, exportMarkdown, exportBibtex,taskGroups } from './domain.mjs';
 import { METHODS, IPC_PREFIX, validateCall, validateSender, resolveStaticPath, isAppUrl, publicError } from './ipc-validation.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -37,10 +39,9 @@ function meteredUsage(value) {
 }
 
 /** All file/credential/model authority stays in this main-process service. */
-export function createPaperService({ store, vault, dataDir, version = '0.1.0', provider = defaultProvider, queue, dialog, getWindow = () => undefined }) {
+export function createPaperService({ store, vault, dataDir, version = '0.2.0', provider = defaultProvider, queue, dialog, getWindow = () => undefined }) {
   const documentsDir = path.join(dataDir, 'documents');
   const draftJournal = path.join(dataDir, 'draft-requests.jsonl');
-  const draftRunning = new Set();
   const queueEngine = queue ?? createQueue(store, { provider, getCredential: settings => credential(settings) });
   function settingsStatus() {
     const settings = store.getSettings();
@@ -58,9 +59,26 @@ export function createPaperService({ store, vault, dataDir, version = '0.1.0', p
     await fs.mkdir(dataDir, { recursive: true });
     await fs.appendFile(draftJournal, `${JSON.stringify({ ...entry, at: new Date().toISOString() })}\n`, { mode: 0o600 });
   }
+  const metadata = d => ({...d,pages:[],hasText:d.pages.some(p=>p.text.trim())});
+  const reviewWorkflow=createReviewWorkflow(store,{provider,getCredential:credential,journal});
+  function reviewSummary(run,task) {
+    const {snapshot,...summary}=run;
+    const affected=new Set(task.impacts.flatMap(impact=>[...impact.sourceIds,...task.items.filter(i=>i.documentId===impact.documentId).flatMap(i=>i.result?.cells.filter(c=>impact.fields.includes(c.field)).flatMap(c=>c.sourceIds ?? []) ?? [])]));
+    return {...summary,...reviewBudgetStatus(run),steps:run.steps.map(({input,...step})=>({...step,sourceIds:input?.sourceIds ?? [],affectedParagraphs:(step.output?.paragraphs ?? []).flatMap((p,index)=>task.scopeChanged || p.sourceIds.some(id=>affected.has(id) || task.impacts.some(i=>i.kind==='parse' && id.startsWith(i.documentId+':')))?[index]:[])}))};
+  }
+  async function meteredRequest(kind,input,call) {
+    const id=randomUUID(),start={kind,status:'sending',attempts:1,requestId:id,inputVersion:input.revision,documentId:input.documentId,sourceIds:input.sourceIds ?? []};store.saveRequest(id,start);
+    try {const result=await call();store.saveRequest(id,{...start,status:'received',cost:result.cost,usage:meteredUsage(result.usage)});return {id,result};}
+    catch(error){store.saveRequest(id,{...start,status:error.uncertain?'unknown':'failed',...(Number.isFinite(error.cost)&&error.cost>=0?{cost:error.cost}:{}),...(meteredUsage(error.usage)?{usage:meteredUsage(error.usage)}:{})});throw error;}
+  }
   const implementation = {
-    listDocuments: options => store.listDocuments(options),
-    getDocument: id => store.getDocument(id),
+    listDocuments: options => store.listDocuments({...options,metadataOnly:true}),
+    getDocument: (id,options) => options?.metadataOnly?metadata(store.getDocument(id)):store.getDocument(id),
+    searchDocument:(id,query)=>store.searchDocument(id,query),
+    updateDocument:(id,input)=>store.updateDocument(id,input),
+    updateProject:(id,input)=>store.updateProject(id,input),
+    setPaperMetadata:(projectId,documentId,input)=>store.setPaperMetadata(projectId,documentId,input),
+    taskGroups:id=>taskGroups(store.getTask(id)),
     async importPdfs() {
       const result = await dialog.showOpenDialog(getWindow(), { title: '导入原版 PDF', properties: ['openFile', 'multiSelections'], filters: [{ name: 'PDF 文档', extensions: ['pdf'] }] });
       if (result.canceled) return [];
@@ -107,9 +125,9 @@ export function createPaperService({ store, vault, dataDir, version = '0.1.0', p
     getEvidence: id => store.getEvidence(id),
     saveEvidence: input => store.saveEvidence(input),
     deleteEvidence: id => store.deleteEvidence(id),
-    listTasks: projectId => store.listTasks(projectId),
+    listTasks: projectId => store.listTasks(projectId).map(({sources,...task})=>({...task,items:task.items.map(({outputs,...item})=>({...item,outputs:[]}))})),
     getTask: id => store.getTask(id),
-    previewTask(projectId, documentIds) {
+    previewTask(projectId, documentIds,options={}) {
       const documents = selectedDocuments(store, projectId, documentIds);
       const project = store.getProject(projectId), settings = store.getSettings();
       let requests = 0, characters = 0, missingText = 0, estimatedCost = 0;
@@ -123,7 +141,8 @@ export function createPaperService({ store, vault, dataDir, version = '0.1.0', p
           estimatedCost += provider.estimateCost({ ...settings, model: settings.model || '尚未配置' }, length + project.question.length + 2000);
         }
       }
-      return { documentCount: documents.length, requests, characters, missingText, estimatedCost, baseUrl: settings.baseUrl, model: settings.model };
+      if(options.groupingRules && JSON.stringify(options.groupingRules)!==JSON.stringify(project.groupingRules))throw problem('输入参数无效，请检查后重试。');
+      return { documentCount: documents.length, documentIds:documents.map(d=>d.id),requests, characters, missingText, estimatedCost, baseUrl: settings.baseUrl, model: settings.model,groupingRules:project.groupingRules,scopeMode:options.scopeMode ?? 'project',filter:options.filter ?? {} };
     },
     createTask(input) {
       selectedDocuments(store, input.projectId, input.documentIds);
@@ -143,6 +162,12 @@ export function createPaperService({ store, vault, dataDir, version = '0.1.0', p
       dispatch(queueEngine.resume(id, options));
     },
     cancelTask: id => { store.getTask(id); queueEngine.cancel(id); },
+    refreshTask(id,input={}) {
+      const old=store.getTask(id);
+      if(input.expectedProjectRevision!==undefined && store.getProject(old.projectId).revision!==input.expectedProjectRevision)throw problem('项目范围已改变，请重新预览刷新范围后再确认。');
+      if(old.mode==='model'){if(input.consent!==true)throw problem('请明确确认本次发送后再开始模型任务。');credential(old.settings);}
+      const next=store.refreshTask(id,input);dispatch(queueEngine.start(next.id));return next;
+    },
     getSettings: settingsStatus,
     saveSettings(input) {
       const settings = defaultProvider.validateSettings(input);
@@ -153,13 +178,64 @@ export function createPaperService({ store, vault, dataDir, version = '0.1.0', p
     },
     async explain(text, purpose) {
       const settings = defaultProvider.validateSettings(store.getSettings());
-      const result = await provider.explainSelection(settings, { text, purpose }, { apiKey: credential(settings) });
+      const {result} = await meteredRequest('selection',{},()=>provider.explainSelection(settings, { text, purpose }, { apiKey: credential(settings) }));
       return { text: result.text, cost: result.cost };
+    },
+    listAnswers:documentId=>store.listAnswers(documentId),
+    async askEvidence(documentId,input) {
+      if(input.consent!==true)throw problem('请明确确认本次发送后再开始模型任务。');
+      const document=store.getDocument(documentId), all=buildSources(document).flat();
+      let sources=[];
+      if(input.text?.trim()) {
+        if(!input.page)throw problem('输入参数无效，请检查后重试。');
+        const normalize=s=>s.replace(/\s+/g,' ').trim();
+        const page=document.pages.find(p=>p.page===input.page);
+        if(!page || !normalize(page.text).includes(normalize(input.text)))throw problem('来源无法核对，草稿未生成。');
+        // A selection is its own original excerpt; do not send surrounding page text.
+        const pattern=normalize(input.text).split(' ').map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s+');
+        const match=new RegExp(pattern,'u').exec(page.text);if(!match)throw problem('来源无法核对，草稿未生成。');
+        const start=match.index,end=start+match[0].length;
+        sources=all.filter(s=>s.page===input.page).flatMap(source=>{const offset=Number(/:c(\d+)$/.exec(source.id)[1])*4000,left=Math.max(start,offset),right=Math.min(end,offset+source.text.length);return right>left?[{...source,text:page.text.slice(left,right),excerpt:true}]:[];});
+        if(sources.length===1)sources[0].text=input.text;
+      } else {
+        const words=input.question.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+        const scored=all.map((s,index)=>({s,index,score:words.reduce((n,w)=>n+(s.text.toLowerCase().includes(w)?1:0),0)})).sort((a,b)=>b.score-a.score||a.index-b.index);
+        let length=0;for(const {s} of scored){if(length+s.text.length>12000)continue;sources.push(s);length+=s.text.length;}
+      }
+      if(!sources.length)throw problem('没有可核对的原始片段。');
+      const settings=defaultProvider.validateSettings(store.getSettings()),sourceIds=sources.map(s=>s.id);
+      const {id,result}=await meteredRequest('evidence-answer',{documentId,revision:document.revision,sourceIds},()=>provider.answerEvidence(settings,{question:input.question,purpose:input.purpose,sources},{apiKey:credential(settings)}));
+      const allowed=new Set(sourceIds);
+      if(store.getDocument(documentId).revision!==document.revision || typeof result.answer!=='string' || typeof result.background!=='string' || !Array.isArray(result.sourceIds) || result.sourceIds.some(s=>!allowed.has(s)) || new Set(result.sourceIds).size!==result.sourceIds.length || !result.sourceIds.length && !/^证据不足[：:]/u.test(result.answer) || !Number.isFinite(result.cost) || result.cost<0){store.saveRequest(id,{kind:'evidence-answer',status:'rejected',sourceIds,cost:result.cost,usage:meteredUsage(result.usage)});throw problem('来源无法核对，草稿未生成。');}
+      const answer={question:input.question,answer:result.answer,background:result.background,sourceIds:result.sourceIds,cost:result.cost,usage:meteredUsage(result.usage),sources,revision:document.revision,retrieved:sources.length,totalSources:all.length,excerpt:!!input.text};
+      store.saveAnswer(documentId,answer);return answer;
+    },
+    async exportBackup() {
+      const selection=await dialog.showOpenDialog(getWindow(),{title:'选择备份目标文件夹',properties:['openDirectory','createDirectory']});if(selection.canceled || !selection.filePaths[0])return {cancelled:true};
+      const parent=path.resolve(selection.filePaths[0]),relative=path.relative(path.resolve(dataDir),parent);
+      if(!relative || !relative.startsWith('..') && !path.isAbsolute(relative))throw problem('请选择数据目录以外的备份文件夹。');
+      const fileName=`paper-backup-${new Date().toISOString().replace(/[:.]/g,'-')}-${randomUUID().slice(0,8)}`,target=path.join(parent,fileName);await fs.mkdir(target);await fs.mkdir(path.join(target,'documents'));
+      store.backupTo(path.join(target,'research.db'));
+      const snapshot=createStore(path.join(target,'research.db'));
+      try{let offset=0;for(;;){const list=snapshot.listDocuments({offset,limit:200});for(const doc of list.items){if(!/^[a-f0-9]{64}$/.test(doc.sha256))throw problem('PDF 导入失败，请确认文件是可读取的原版 PDF。');await fs.copyFile(path.join(documentsDir,doc.sha256+'.pdf'),path.join(target,'documents',doc.sha256+'.pdf'));}offset+=list.items.length;if(offset>=list.total)break;}}finally{snapshot.close();}
+      await fs.writeFile(path.join(target,'backup.json'),JSON.stringify({format:'paper-workbench-backup-v1',version,createdAt:new Date().toISOString(),credentials:false},null,2));return {cancelled:false,fileName};
+    },
+    async exportDiagnostics() {
+      const result=await dialog.showSaveDialog(getWindow(),{title:'导出脱敏诊断',defaultPath:'paper-diagnostics.json',filters:[{name:'JSON',extensions:['json']}]});if(result.canceled || !result.filePath)return {cancelled:true};
+      const tasks=store.listTasks().map(t=>({id:t.id,status:t.status,stale:t.stale,scopeChanged:t.scopeChanged,coverage:t.coverage,totalCost:t.totalCost,items:t.items.map(i=>({documentId:i.documentId,status:i.status,nextChunk:i.nextChunk,cost:i.cost}))}));
+      const requests=store.listRequests().map(r=>({requestId:r.requestId ?? r.id,kind:r.kind,status:r.status,cost:r.cost,usage:r.usage,attempts:r.attempts}));
+      const reviews=store.listTasks().flatMap(t=>store.listReviewRuns(t.id).map(r=>({id:r.id,taskId:r.taskId,status:r.status,totalCost:r.totalCost,hasUnknownBilling:r.hasUnknownBilling,steps:r.steps.map(s=>({id:s.id,kind:s.kind,status:s.status,cost:s.cost,usage:s.usage,attempts:s.attempts,attemptHistory:s.attemptHistory.map(a=>({requestId:a.requestId,status:a.status,cost:a.cost,usage:a.usage}))}))})));
+      await fs.writeFile(result.filePath,JSON.stringify({version,platform:process.platform,architecture:process.arch,node:process.versions.node,electron:process.versions.electron,hardware:{cpu:os.cpus()[0]?.model,memoryBytes:os.totalmem()},tasks,requests,reviews},null,2));return {cancelled:false,fileName:path.basename(result.filePath)};
     },
     async exportTask(id, format) {
       const task = store.getTask(id), documents = task.documentIds.map(documentId => store.getDocument(documentId));
-      const latest = store.listDrafts(id)[0];
-      const content = format === 'markdown' ? exportMarkdown(task, documents, latest?.text || '') : exportBibtex(documents);
+      const drafts=store.listDrafts(id),latest=drafts.find(d=>d.kind==='manual') ?? drafts[0];
+      const run=store.listReviewRuns(id)[0],sourceRecords={...(run?.snapshot.originalSources ?? {})};
+      const partial=run && run.status!=='done'?run.steps.filter(s=>s.status==='done' && s.output).map(s=>`### ${s.kind} / ${s.id}\n\n`+s.output.paragraphs.map(p=>`${p.text}\n\n来源：[${p.sourceIds.join(', ')}]`).join('\n\n')).join('\n\n'):'';
+      const additionalSourceIds=run?.steps.flatMap(s=>s.output?.paragraphs.flatMap(p=>p.sourceIds) ?? []) ?? [];
+      const refs=[...new Set([...additionalSourceIds,...task.items.flatMap(i=>i.result?.cells.flatMap(c=>[...(c.sourceIds ?? []),...(c.facts ?? []).flatMap(f=>f.sourceIds ?? [])]) ?? [])])];
+      for(const ref of refs){const match=/^ev:(.+):r(\d+)$/.exec(ref);if(!match)continue;try{const current=store.getEvidence(match[1]),frozen=current.revision===Number(match[2])?current:current.history.find(e=>e.revision===Number(match[2]));if(frozen)sourceRecords[ref]=frozen;}catch{}}
+      const content = format === 'markdown' ? exportMarkdown(task, documents, latest?.text || '',{sourceRecords,partialReview:partial,additionalSourceIds,draftKind:latest?.kind}) : exportBibtex(documents);
       const extension = format === 'markdown' ? 'md' : 'bib';
       const result = await dialog.showSaveDialog(getWindow(), { title: '导出研究结果', defaultPath: `research-${id.slice(0, 8)}.${extension}`, filters: [{ name: format === 'markdown' ? 'Markdown' : 'BibTeX', extensions: [extension] }] });
       if (result.canceled || !result.filePath) return { cancelled: true };
@@ -171,87 +247,11 @@ export function createPaperService({ store, vault, dataDir, version = '0.1.0', p
       const draft = store.saveDraft(taskId, value, 'manual');
       return store.listDrafts(taskId).find(item => item.id === draft.id);
     },
-    async generateDraft(taskId, consent, budgetUsd) {
-      if (consent !== true) throw problem('请明确确认本次发送后再开始模型任务。');
-      if (draftRunning.has(taskId)) throw problem('此任务正在生成草稿，请等待当前调用结束。');
-      const task = currentTask(store, taskId);
-      if (task.items.some(item => item.status !== 'done')) throw problem('任务尚未完整完成，请先处理未完成项再生成草稿。');
-      const settings = defaultProvider.validateSettings(task.settings ?? store.getSettings()), key = credential(settings);
-      const cells = [];
-      for (const item of task.items) {
-        const document = store.getDocument(item.documentId);
-        const sources = new Set((task.sources === undefined ? buildSources(document).flat() : task.sources[document.id] ?? []).map(source => source.id));
-        for (const cell of item.result?.cells ?? []) {
-          if (cell.status !== 'supported') continue;
-          const facts = cell.facts === undefined ? [cell] : cell.facts;
-          if (!Array.isArray(facts)) throw problem('来源无法核对，草稿未生成。');
-          for (const fact of facts) {
-          if (typeof fact.value !== 'string' || !fact.value.trim() || typeof (fact.condition ?? '') !== 'string' || !Array.isArray(fact.sourceIds) || !fact.sourceIds.length || fact.sourceIds.some(id => {
-            if (sources.has(id)) return false;
-            const match = /^ev:([A-Za-z0-9_-]+):r([1-9]\d*)$/.exec(id);
-            if (!match) return true;
-            try {
-              const evidence = store.getEvidence(match[1]);
-              return evidence.documentId !== document.id || !(evidence.revision === Number(match[2]) || evidence.history?.some(version => version.revision === Number(match[2])));
-            } catch { return true; }
-          })) throw problem('来源无法核对，草稿未生成。');
-          const incoming = { paperTitle: document.title, field: cell.field, value: fact.value, sourceIds: fact.sourceIds, condition: fact.condition || '' };
-          // Preserve long combined extraction cells by splitting with the same
-          // allowed references. Never silently truncate a paper or field.
-          if (incoming.value.length > 4000 || incoming.condition.length > 2000) {
-            const values = Array.from({ length: Math.ceil(incoming.value.length / 4000) }, (_, i) => incoming.value.slice(i * 4000, (i + 1) * 4000));
-            const conditions = Array.from({ length: Math.max(1, Math.ceil(incoming.condition.length / 2000)) }, (_, i) => incoming.condition.slice(i * 2000, (i + 1) * 2000));
-            for (const value of values) for (const condition of conditions) cells.push({ ...incoming, value, condition });
-          } else cells.push(incoming);
-          }
-        }
-      }
-      if (!cells.length) throw problem('来源无法核对，草稿未生成。');
-      const groups = []; let group = [], length = 0;
-      for (const cell of cells) {
-        const size = JSON.stringify(cell).length;
-        if (group.length && length + size > 16000) { groups.push(group); group = []; length = 0; }
-        group.push(cell); length += size;
-      }
-      if (group.length) groups.push(group);
-      const runId = randomUUID(), blocks = []; let cost = 0;
-      draftRunning.add(taskId);
-      try {
-        await journal({ runId, taskId, status: 'started', groups: groups.length, budgetUsd, revisions: task.revisions });
-        for (let index = 0; index < groups.length; index++) {
-          currentTask(store, taskId);
-          const batch = groups[index], sourceIds = [...new Set(batch.flatMap(cell => cell.sourceIds))];
-          const input = { question: task.question, cells: batch, sourceIds };
-          const estimate = provider.estimateCost(settings, JSON.stringify(input).length + 2000);
-          if (cost + estimate > budgetUsd) throw problem('预算不足以预留下一次请求的估计费用，请提高预算后继续。');
-          await journal({ runId, taskId, index, status: 'sending', estimate });
-          let result;
-          try { result = await provider.synthesize(settings, input, { apiKey: key }); }
-          catch (error) {
-            const knownCost = Number.isFinite(error.cost) && error.cost >= 0 ? error.cost : undefined;
-            if (knownCost !== undefined) cost += knownCost;
-            await journal({ runId, taskId, index, status: error.uncertain ? 'unknown' : 'failed', cost: knownCost, totalCost: cost, usage: meteredUsage(error.usage) });
-            if (error.uncertain) throw problem('本次模型调用结果未知，请核查费用后再明确重试。');
-            if (knownCost !== undefined) throw problem('草稿生成失败，已核实的本次费用已记录；重试可能再次收费。');
-            throw error;
-          }
-          if (!Number.isFinite(result.cost) || result.cost < 0 || !Array.isArray(result.paragraphs)) throw problem('来源无法核对，草稿未生成。');
-          cost += result.cost;
-          await journal({ runId, taskId, index, status: 'received', cost: result.cost, totalCost: cost, usage: meteredUsage(result.usage) });
-          currentTask(store, taskId);
-          const allowed = new Set(sourceIds);
-          for (const paragraph of result.paragraphs) if (typeof paragraph.text !== 'string' || !Array.isArray(paragraph.sourceIds) || paragraph.sourceIds.some(id => !allowed.has(id))) throw problem('来源无法核对，草稿未生成。');
-          blocks.push(`## 分组 ${index + 1}/${groups.length}\n\n` + result.paragraphs.map(paragraph => `${paragraph.text}${paragraph.sourceIds.length ? `\n\n来源：[${paragraph.sourceIds.join(', ')}]` : '\n\n本段没有来源，请核对是否仅说明缺口。'}`).join('\n\n'));
-          // Store all records so interruption never implies a free automatic retry.
-          await journal({ runId, taskId, index, status: 'completed', sourceIds });
-        }
-        currentTask(store, taskId);
-        const text = `# 证据分组草稿\n\n范围：任务快照 ${task.documentIds.length} 篇；全部已完成证据分为 ${groups.length} 组输入。\n\n状态：分组独立归纳，尚未进行全局综述；组间分歧需要人工整合。不会覆盖已有人工稿。\n\n模型：${settings.model}；本次用量按已配置单价折算 ${cost.toFixed(6)} USD（Token 用量来自供应商响应，实际账单由供应商决定）。\n\n${blocks.join('\n\n')}`;
-        const draft = store.saveDraft(taskId, text, 'model-grouped');
-        await journal({ runId, taskId, status: 'saved', draftId: draft.id, totalCost: cost });
-        return store.listDrafts(taskId).find(item => item.id === draft.id);
-      } finally { draftRunning.delete(taskId); }
-    },
+    listReviewRuns:taskId=>{const task=store.getTask(taskId);return store.listReviewRuns(taskId).map(run=>reviewSummary(run,task));},
+    resumeReview:(id,options)=>reviewWorkflow.resume(id,options),
+    pauseReview:id=>{reviewWorkflow.pause(id);},
+    cancelReview:id=>{reviewWorkflow.cancel(id);},
+    generateDraft:(taskId,consent,budgetUsd)=>reviewWorkflow.generate(taskId,consent,budgetUsd),
     appInfo: () => ({ version, dataDir }),
   };
   return Object.freeze(Object.fromEntries(METHODS.map(method => [method, async (...args) => {

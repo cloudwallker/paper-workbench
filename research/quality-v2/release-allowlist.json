@@ -1,0 +1,43 @@
+{
+  "policy": "metadata/scripts/summary/review templates only; no original PDFs, quoted text, full text, renders, logs or personal reader feedback",
+  "files": [
+    ".gitignore",
+    "README.md",
+    "anchors-machine.json",
+    "anchors-review.csv",
+    "build_baseline.py",
+    "build_review_pack.py",
+    "corpus-lock.json",
+    "corpus-manifest.json",
+    "coverage-baseline.json",
+    "create_scan_fixture.py",
+    "cross-page-review.csv",
+    "download_public_corpus.py",
+    "extraction-baseline.json",
+    "facts-review.csv",
+    "license-review.json",
+    "pdfjs-baseline.json",
+    "release-allowlist.json",
+    "requirements.txt",
+    "scan-baseline.json",
+    "verify_quality.py",
+    "write_quality_report.py",
+    "基线报告.md"
+  ],
+  "excluded_directory_patterns": [
+    "local-pdfs/**",
+    "local-extracts/**",
+    "local-renders/**",
+    "local-generated/**",
+    "__pycache__/**",
+    "local-results/**"
+  ],
+  "project_test_files": [
+    "tests/quality/real-corpus.test.mjs",
+    "tests/quality/test_real_corpus.py"
+  ],
+  "excluded_file_patterns": [
+    "test-results.json",
+    "*.tmp"
+  ]
+}

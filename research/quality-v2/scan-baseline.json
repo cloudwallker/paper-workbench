@@ -1,0 +1,10 @@
+{
+  "fixture": "self-authored image-only; not a real paper",
+  "page_count": 2,
+  "text_chars": 0,
+  "source_chunks": 0,
+  "automatic_ocr_run": false,
+  "synthetic": true,
+  "ui_message_runtime_verified": false,
+  "semantic_accuracy": null
+}

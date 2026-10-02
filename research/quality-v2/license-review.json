@@ -1,0 +1,152 @@
+{
+  "checked_utc": "2026-10-02",
+  "method": "official fixed-v1 abstract license links + arXiv/CC primary license pages + first-page notice inventory",
+  "papers": [
+    {
+      "paper_id": "P01",
+      "metadata_license_url": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P02",
+      "metadata_license_url": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P03",
+      "metadata_license_url": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P04",
+      "metadata_license_url": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P05",
+      "metadata_license_url": "http://creativecommons.org/licenses/by/4.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P06",
+      "metadata_license_url": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P07",
+      "metadata_license_url": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "first_page_notice_terms": [
+        "copyright",
+        "permission"
+      ],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P08",
+      "metadata_license_url": "http://creativecommons.org/licenses/by/4.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P09",
+      "metadata_license_url": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P10",
+      "metadata_license_url": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "first_page_notice_terms": [
+        "copyright",
+        "permission"
+      ],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P11",
+      "metadata_license_url": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P12",
+      "metadata_license_url": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P13",
+      "metadata_license_url": "http://creativecommons.org/licenses/by/4.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P14",
+      "metadata_license_url": "http://creativecommons.org/licenses/by/4.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P15",
+      "metadata_license_url": "http://creativecommons.org/licenses/by/4.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P16",
+      "metadata_license_url": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P17",
+      "metadata_license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P18",
+      "metadata_license_url": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P19",
+      "metadata_license_url": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    },
+    {
+      "paper_id": "P20",
+      "metadata_license_url": "http://creativecommons.org/licenses/by/4.0/",
+      "first_page_notice_terms": [],
+      "copyright_notice_review": "metadata license and first-page notice inventory; no redistribution clearance claimed",
+      "pdf_redistribution_in_release": false
+    }
+  ]
+}

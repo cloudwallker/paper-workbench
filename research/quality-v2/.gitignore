@@ -1,0 +1,8 @@
+local-pdfs/
+local-extracts/
+local-renders/
+local-generated/
+local-results/
+__pycache__/
+*.tmp
+test-results.json

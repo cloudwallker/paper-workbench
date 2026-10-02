@@ -1,0 +1,67 @@
+{
+  "date": "2026-10-02",
+  "kind": "合成工程负载；不代表真实论文模型准确率/吞吐/实际收费",
+  "hardware": {
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "logicalCpus": 20,
+    "memoryBytes": 16849293312,
+    "platform": "win32",
+    "arch": "x64",
+    "node": "24.15.0"
+  },
+  "metadata": {
+    "total": 1000,
+    "firstPage": 40,
+    "firstPageMs": 10.08770000000004,
+    "payloadBytes": 10904,
+    "fullTextSent": false
+  },
+  "runs": [
+    {
+      "selected": 3,
+      "done": 3,
+      "failed": 0,
+      "pending": 0,
+      "requests": 3,
+      "elapsedMs": 16.674199999999928,
+      "papersPerSecond": 179.91867675810613,
+      "recordedCostUsd": 0,
+      "peakRssBytes": 61853696
+    },
+    {
+      "selected": 10,
+      "done": 10,
+      "failed": 0,
+      "pending": 0,
+      "requests": 10,
+      "elapsedMs": 24.3977000000001,
+      "papersPerSecond": 409.8747013038098,
+      "recordedCostUsd": 0,
+      "peakRssBytes": 61853696
+    },
+    {
+      "selected": 50,
+      "done": 50,
+      "failed": 0,
+      "pending": 0,
+      "requests": 50,
+      "elapsedMs": 179.45899999999995,
+      "papersPerSecond": 278.61517115329974,
+      "recordedCostUsd": 0,
+      "peakRssBytes": 61853696
+    },
+    {
+      "selected": 100,
+      "done": 100,
+      "failed": 0,
+      "pending": 0,
+      "requests": 100,
+      "elapsedMs": 641.5200000000001,
+      "papersPerSecond": 155.87978550941511,
+      "recordedCostUsd": 0,
+      "peakRssBytes": 94314496
+    }
+  ],
+  "peakRssBytes": 94314496,
+  "memoryMethod": "运行中及阶段边界采样process.memoryUsage().rss；不包含Electron UI/远程服务，非操作系统绝对峰值。"
+}

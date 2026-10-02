@@ -3,7 +3,7 @@ import { TextLayer, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist';
 import { acquirePdf } from '../pdf';
 import { api } from '../bridge';
 import { clampPage, fromNormalizedRect, toNormalizedRect, unionRects, type NormalizedRect } from '../pdf-geometry';
-import type { PaperDocument, SelectionSource } from '../types';
+import type { PaperDocument, SelectionSource, PaperApi } from '../types';
 import './PaperReader.css';
 
 type Focus = { page: number; rect?: NormalizedRect; text?: string } | null;
@@ -69,7 +69,7 @@ function findTextRegion(layer: HTMLDivElement, value: string, page: DOMRect): No
   return unionRects(Array.from(range.getClientRects()).map(rect => toNormalizedRect(rect, page)).filter((rect): rect is NormalizedRect => rect !== null));
 }
 
-export default function PaperReader({ document: paper, focus, onSelection }: Props) {
+export default function PaperReader({ document: paper, focus: externalFocus, onSelection }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -93,6 +93,13 @@ export default function PaperReader({ document: paper, focus, onSelection }: Pro
   const [selectionRect, setSelectionRect] = useState<NormalizedRect | null>(null);
   const [focusRect, setFocusRect] = useState<NormalizedRect | null>(null);
   const [focusNotice, setFocusNotice] = useState('');
+  const [search, setSearch] = useState(''), [searching, setSearching] = useState(false);
+  const [hits, setHits] = useState<Awaited<ReturnType<PaperApi['searchDocument']>>>([]);
+  const [searched, setSearched] = useState(false), [searchFocus, setSearchFocus] = useState<Focus>(null);
+  const [labels, setLabels] = useState<string[] | null>(null);
+  const searchVersion = useRef(0);
+  const focus = searchFocus || externalFocus;
+  const pageLabel = paper?.pages.find(p => p.page === page)?.label || labels?.[page - 1];
   const pageCount = loaded && loaded.id === paper?.id ? loaded.pdf.numPages : paper?.pageCount || 0;
   const usable = ready?.id === paper?.id && ready?.page === page && !rendering;
 
@@ -108,6 +115,7 @@ export default function PaperReader({ document: paper, focus, onSelection }: Pro
     setRendering(false);
     setError('');
     setMode('text');
+    searchVersion.current++; setHits([]); setSearch(''); setSearched(false); setSearchFocus(null); setLabels(null);
     setZoom(1);
     if (!paper) { setLoading(false); return; }
     setLoading(true);
@@ -115,6 +123,7 @@ export default function PaperReader({ document: paper, focus, onSelection }: Pro
       if (cancelled) { lease.release(); return; }
       current = { id: paper.id, ...lease };
       setLoaded(current);
+      void lease.pdf.getPageLabels().then(value => { if (!cancelled) setLabels(value); }).catch(() => {});
       const requested = focus && Number.isInteger(focus.page) && focus.page >= 1 && focus.page <= lease.pdf.numPages ? focus.page : paper.readPage;
       setPage(clampPage(requested ?? 1, lease.pdf.numPages));
       setLoading(false);
@@ -131,6 +140,7 @@ export default function PaperReader({ document: paper, focus, onSelection }: Pro
     // The saved position is read only on document change; metadata updates
     // must not snap a reader back to a previously persisted page.
   }, [paper?.id]);
+  useEffect(() => { setSearchFocus(null); }, [externalFocus]);
 
   useEffect(() => {
     const container = scrollRef.current;
@@ -228,7 +238,7 @@ export default function PaperReader({ document: paper, focus, onSelection }: Pro
   const captureText = () => {
     if (!usable || !paper || !pageRef.current || !textRef.current) return;
     const selection = selectedText(textRef.current, pageRef.current.getBoundingClientRect());
-    if (selection) { setSelectionRect(selection.rect); onSelection({ documentId: paper.id, page, ...selection }); }
+    if (selection) { setSelectionRect(selection.rect); onSelection({ documentId: paper.id, page, pageLabel, parseVersion: paper.parseVersion, ...selection }); }
   };
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (mode !== 'area' || !usable || event.button !== 0) return;
@@ -248,7 +258,17 @@ export default function PaperReader({ document: paper, focus, onSelection }: Pro
     if (start && event.currentTarget.hasPointerCapture(start.pointerId)) event.currentTarget.releasePointerCapture(start.pointerId);
     if (!usable || !paper || !rect || !box || !textRef.current || (rect[2] - rect[0]) * box.width < 3 || (rect[3] - rect[1]) * box.height < 3) return;
     setSelectionRect(rect);
-    onSelection({ documentId: paper.id, page, rect, text: textInsideRegion(textRef.current, rect, box) });
+    const canvas = canvasRef.current;
+    let crop: string | undefined;
+    if (canvas) {
+      const cut = window.document.createElement('canvas');
+      const x = Math.floor(rect[0] * canvas.width), y = Math.floor(rect[1] * canvas.height);
+      cut.width = Math.max(1, Math.min(canvas.width - x, Math.ceil((rect[2] - rect[0]) * canvas.width)));
+      cut.height = Math.max(1, Math.min(canvas.height - y, Math.ceil((rect[3] - rect[1]) * canvas.height)));
+      cut.getContext('2d')?.drawImage(canvas, x, y, cut.width, cut.height, 0, 0, cut.width, cut.height);
+      crop = cut.toDataURL('image/png');
+    }
+    onSelection({ documentId: paper.id, page, pageLabel, parseVersion: paper.parseVersion, rect, crop, text: textInsideRegion(textRef.current, rect, box) });
   };
   const overlayStyle = (rect: NormalizedRect): CSSProperties => fromNormalizedRect(rect, size.width, size.height);
 
@@ -261,6 +281,7 @@ export default function PaperReader({ document: paper, focus, onSelection }: Pro
         <span>/ {pageCount || '—'}</span>
       </form>
       <button type="button" onClick={() => changePage(page + 1)} disabled={!loaded || page >= pageCount}>下一页</button>
+      {pageLabel && <span className="paper-reader-page-label">印刷页 {pageLabel}</span>}
       <span className="paper-reader-toolbar-divider" />
       <button type="button" aria-label="缩小" onClick={() => setZoom(value => Math.max(0.4, +(value - 0.2).toFixed(2)))} disabled={!loaded || zoom <= 0.4}>−</button>
       <span className="paper-reader-zoom">{Math.round(zoom * 100)}%</span>
@@ -270,6 +291,13 @@ export default function PaperReader({ document: paper, focus, onSelection }: Pro
       <button type="button" aria-pressed={mode === 'text'} onClick={() => setMode('text')}>选文字</button>
       <button type="button" aria-pressed={mode === 'area'} onClick={() => { setMode('area'); window.getSelection()?.removeAllRanges(); }}>框选区域</button>
     </div>
+    <form className="reader-search" onSubmit={async event => {
+      event.preventDefault(); const version = ++searchVersion.current; setSearching(true); setError('');
+      try { const found = await api.searchDocument(paper.id, search.trim()); if (version === searchVersion.current) { setHits(found); setSearched(true); } }
+      catch (e) { if (version === searchVersion.current) setError(e instanceof Error ? e.message : '全文检索失败'); }
+      finally { if (version === searchVersion.current) setSearching(false); }
+    }}><input aria-label="全文检索" value={search} onChange={e => { searchVersion.current++; setSearch(e.target.value); setSearching(false); setSearched(false); setHits([]); }} placeholder="在这篇论文的解析全文中查找"/><button className="secondary small" disabled={!search.trim() || searching}>{searching ? '查找中…' : '查找全文'}</button></form>
+    {searched && <div className="reader-search-results" aria-label="全文检索结果"><p className="hint">{hits.length} 处命中；点击回到原页。命中数不代表文献覆盖率。</p>{hits.map((hit, index) => <button key={`${hit.page}:${hit.offset}:${index}`} onClick={() => { setSearchFocus({page: hit.page, text: search.trim()}); changePage(hit.page); }}><strong>PDF 第 {hit.page} 页{hit.label ? ` · 印刷页 ${hit.label}` : ''}</strong><span>{hit.text}</span></button>)}</div>}
     <div className="paper-reader-scroll" ref={scrollRef}>
       {loading && <p className="paper-reader-status" role="status">正在打开原版 PDF…</p>}
       {error && <p className="paper-reader-status paper-reader-error" role="alert">{error}</p>}

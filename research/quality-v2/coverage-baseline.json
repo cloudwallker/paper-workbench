@@ -1,0 +1,36 @@
+{
+  "two_column_candidate_papers": 20,
+  "equation_candidate_papers": 19,
+  "figure_reference_papers": 20,
+  "table_reference_papers": 20,
+  "long_ge20_page_papers": 6,
+  "cross_page_reference_candidate_papers": 19,
+  "visual_spot_checks": [
+    {
+      "paper": "P07",
+      "pages": [
+        1,
+        2
+      ],
+      "confirmed": "dual columns; Figure 1 on p1, reference on p2; chart and diagram"
+    },
+    {
+      "paper": "P10",
+      "pages": [
+        2
+      ],
+      "confirmed": "dual columns and equations"
+    },
+    {
+      "paper": "P02",
+      "pages": [
+        4,
+        5
+      ],
+      "confirmed": "dual columns, equations, experimental conditions, Table 1 and retrieval curve"
+    }
+  ],
+  "independent_human_ground_truth": false,
+  "real_readers_completed": 0,
+  "scope": "format inventory and assistant visual spot checks, not independent accuracy or UI acceptance"
+}

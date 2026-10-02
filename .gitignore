@@ -4,7 +4,9 @@ release/
 .superpowers/
 /docs/superpowers/
 /docs/开发记录.md
-/research/
+/research/*
+!/research/quality-v2/
+/docs/validation/
 /论文AI阅读器_调研报告.docx
 /论文AI阅读器_项目提案*.docx
 /.github-publish-work/

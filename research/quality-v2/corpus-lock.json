@@ -1,0 +1,64 @@
+{
+  "created_utc": "2026-10-02",
+  "manifest_content_sha256": "d326479bff82956f1eb5c9b4c5f2d6a266a91737c8108033258bcfd9552d0ee3",
+  "dev_ids": [
+    "P01",
+    "P02",
+    "P03",
+    "P04",
+    "P05",
+    "P06",
+    "P07",
+    "P08",
+    "P09",
+    "P10",
+    "P11",
+    "P12"
+  ],
+  "locked_ids": [
+    "P13",
+    "P14",
+    "P15",
+    "P16",
+    "P17",
+    "P18",
+    "P19",
+    "P20"
+  ],
+  "locked_files": [
+    {
+      "id": "P13",
+      "sha256": "7de47edaf948c4dee6c57b43db368d0f10728e1c73e87d953d11b15d6f8582ee"
+    },
+    {
+      "id": "P14",
+      "sha256": "8dc8142d4212dbfe2e7c4094eb0b3554ad4db2ef30c9367ef3c9cb132128ceda"
+    },
+    {
+      "id": "P15",
+      "sha256": "d9eaa1398abac0df67a9d0933a5bf8b6d9d83d2e72da2a486073cd842dd52978"
+    },
+    {
+      "id": "P16",
+      "sha256": "c8070998fc12d9652d4f3b2e3094a4d6f438ed47a18539e04f07e5dbb9891f9e"
+    },
+    {
+      "id": "P17",
+      "sha256": "b00c3d0f262d386eed4e177c7a3aa0136fba88f76ea521795721c650c2bf7bf0"
+    },
+    {
+      "id": "P18",
+      "sha256": "43413f14b75989b41574a783c3d854643db768c6842eb4ae71daa5d8baeb8b32"
+    },
+    {
+      "id": "P19",
+      "sha256": "3796a908a2f16f37474caee00b4252fbf9ec67fc23e250ce352c4941ef590877"
+    },
+    {
+      "id": "P20",
+      "sha256": "29d57eb4a96ecbd6bcd6dc6616617bc30cd1bc0ad295ee9a83ea2056df3815f8"
+    }
+  ],
+  "human_labels_frozen": false,
+  "tuning_on_locked_set_permitted": false
+}

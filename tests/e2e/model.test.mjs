@@ -50,7 +50,7 @@ async function fixtureServer() {
       const payload = JSON.parse(body.messages.at(-1).content);
       requests.push({ method: request.method, url: request.url, authorization: request.headers.authorization, body, payload });
       let answer;
-      if (Array.isArray(payload.sources)) {
+      if (Array.isArray(payload.sources) && Array.isArray(payload.fields)) {
         const original = payload.sources.map(source => source.text).join('\n');
         const firstSource = payload.sources[0].id;
         const lastSource = payload.sources.at(-1).id;
@@ -149,13 +149,13 @@ test('真实模型桌面流程：免密设置、发送同意、逐篇引用、�
     await draft.getByRole('checkbox', { name: '确认发送已核对字段与来源标识', exact: true }).check();
     await generate.click();
     await expect(page.getByLabel('综述草稿', { exact: true })).toHaveValue(/本地测试草稿/, { timeout: 30000 });
-    assert.equal(fixture.requests.length, 3);
-    const synthesis = fixture.requests[2].payload;
-    assert.ok(synthesis.sourceIds.length > 0);
-    assert.ok(synthesis.sourceIds.every(id => knownSources.has(id)));
-    assert.equal('sources' in synthesis, false, '生成草稿仅发送表格事实及来源标识');
-    assert.ok(synthesis.cells.some(cell => cell.value === '11%' && cell.condition === '相同 GPU；不计索引成本' && cell.sourceIds.every(id => id.startsWith('model-fixture-1:'))));
-    assert.ok(synthesis.cells.some(cell => cell.value === '12%' && cell.condition === '相同 GPU；不计索引成本' && cell.sourceIds.every(id => id.startsWith('model-fixture-2:'))));
+    const synthesisRequests=fixture.requests.slice(2);
+    assert.ok(synthesisRequests.length>=1,'单组汇总覆盖全部选定论文；多组综合由第二版专门流程验证');
+    for(const {payload} of synthesisRequests){assert.ok(payload.sourceIds.every(id=>knownSources.has(id)));assert.ok(payload.sources.every(s=>payload.sourceIds.includes(s.id)),'只回取该层授权的原始来源');}
+    const leaf=synthesisRequests.filter(r=>r.payload.context.scope==='规则分组内原始事实归纳').flatMap(r=>r.payload.cells);
+    assert.ok(leaf.some(cell => cell.value === '11%' && cell.condition === '相同 GPU；不计索引成本' && cell.sourceIds.every(id => id.startsWith('model-fixture-1:'))));
+    assert.ok(leaf.some(cell => cell.value === '12%' && cell.condition === '相同 GPU；不计索引成本' && cell.sourceIds.every(id => id.startsWith('model-fixture-2:'))));
+    const completedRequests=fixture.requests.length;
     const written = await page.evaluate(id => window.paperApi.listDrafts(id), completed.id);
     assert.equal(written.length, 1);
     assert.ok(written[0].text.includes('本地测试草稿'));
@@ -172,7 +172,7 @@ test('真实模型桌面流程：免密设置、发送同意、逐篇引用、�
     assert.equal(restored.task.totalCost, completed.totalCost);
     assert.equal(restored.drafts[0].id, written[0].id);
     assert.equal(restored.settings.hasKey, false);
-    assert.equal(fixture.requests.length, 3, '重启不重新发送已完成模型调用');
+    assert.equal(fixture.requests.length, completedRequests, '重启不重新发送已完成模型调用');
   } finally {
     if (app) await app.close();
     await fixture.close();
