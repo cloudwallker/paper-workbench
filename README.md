@@ -25,11 +25,11 @@ Version 0.2.0 adds full-text and tag filtering, arbitrary subsets, original-sour
 
 ![A research project showing field coverage and the evidence comparison matrix](docs/images/comparison.png)
 
-*Comparison screen using synthetic demonstration material. Example results do not establish research or model performance.*
+*Comparison screen using synthetic demonstration material.*
 
 ## Quick Start
 
-This repository publishes **v0.2.0 source code**. This update includes no prebuilt Windows application or GitHub Release. Engineering checks have been recorded, while independent human quality acceptance remains pending; see [Current Scope](#current-scope).
+This repository distributes **v0.2.0 source code**. Follow the commands below to run it or create a local Windows build. Engineering checks have been recorded, while independent human quality acceptance remains pending; see [Current Scope](#current-scope).
 
 ### Run from source
 
