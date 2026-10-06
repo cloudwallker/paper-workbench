@@ -165,3 +165,7 @@ Run `npm ci` first if dependencies are not installed. Packaging is needed for th
 The reading and workspace design draws on public projects including [Open Paper](https://github.com/khoj-ai/openpaper), [Hana Paper Reader](https://github.com/TheEarlyWinter/hana-paper-reader), [ChatPDF-Pro](https://github.com/juyou4/ChatPDF-Pro), and [Trace Research Paper Studio](https://github.com/Ahmet-Ruchan/trace-research-paper-studio). Their source code has not been copied into this project. [PDF.js](https://github.com/mozilla/pdf.js) is an actual dependency under Apache-2.0. [Docling](https://github.com/docling-project/docling) is a possible future parsing route and is not integrated in this version.
 
 Maintained by [cloudwallker](https://github.com/cloudwallker). No project license file has been selected for this source publication. Dependencies retain their own licenses; code licenses do not grant redistribution rights for paper PDFs.
+
+## Interface
+
+A local paper reading and comparison workspace with readable evidence panels, clear keyboard focus, and layouts that adapt to smaller windows.

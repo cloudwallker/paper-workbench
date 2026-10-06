@@ -1,0 +1,89 @@
+/* Reading workspace: quiet scholarly colors and comfortable text sizing. */
+:root {
+  --accent: #1e3a5f;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --soft: #edf2f8;
+  color: #172b40;
+  background: #f7f9fc;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.sidebar { background: #eef2f7; padding-top: 30px; }
+.sidebar button { min-height: 44px; }
+.sidebar .brand, .sidebar h2 { color: var(--accent); }
+.main-view { background: #f7f9fc; }
+h1 { font-family: Georgia, 'Songti SC', 'SimSun', serif; color: var(--accent); font-size: 34px; letter-spacing: -.03em; }
+.eyebrow { color: #8a4a13; font-size: 12px; letter-spacing: .07em; }
+.view-header p, .hint, .library-toolbar, .filter-row input { font-size: 14px; color: var(--muted); }
+.paper-card { border-radius: 12px; box-shadow: 0 3px 18px rgb(30 58 95 / 4%); }
+.paper-card:hover { border-color: #6c87a6; box-shadow: 0 5px 22px rgb(30 58 95 / 9%); }
+.paper-card h3, .paper-name { line-height: 1.55; overflow-wrap: anywhere; }
+.paper-card p, .paper-card small, .paper-meta, .paper-tags, .paper-card .hint { font-size: 13px; }
+small, .pill, .project-paper, .project-menu button, .task-list-card p, .card-meta { font-size: 13px; }
+.primary, .secondary, .text-button, .icon-button, input:not([type=checkbox]), select { min-height: 44px; }
+.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.primary:hover:not(:disabled) { background: #142d4c; }
+.text-button, .icon-button { color: var(--accent); }
+.icon-button { min-width: 44px; }
+.text-button, .secondary { white-space: normal; }
+.panel, .scope-box, .choose-list, .matrix-scroll { border-color: var(--border); }
+.form-stack label, .form-stack .check-label, .check-label, .evidence-form label { font-size: 14px; }
+.form-stack .hint, .evidence-form .hint, .evidence-question .hint { font-size: 13px; }
+.matrix, .cell-value, .source-details, .source-link, .condition { font-size: 13px; }
+.matrix th, .matrix td { line-height: 1.75; }
+.matrix thead th { background: #edf2f8; color: #334e70; }
+.matrix tbody th { background: #f5f8fc; }
+.matrix tbody small, .missing-cell, .job-error, .coverage-grid p { font-size: 12px; }
+.coverage-grid { gap: 12px; }
+.coverage-grid > div { border: 1px solid var(--border); background: #fff; }
+.task-list-card, .project-heading, .section-heading, .table-tools, .draft-footer { flex-wrap: wrap; }
+.task-list-card > div { min-width: min(220px, 100%); }
+.reading-view { min-height: 100dvh; }
+.reader-heading { flex-wrap: wrap; gap: 12px; }
+.reader-heading .text-button, .evidence-card button { font-size: 13px; }
+.evidence-panel { background: #fbfcfe; }
+.evidence-form textarea, .evidence-form input, .evidence-form select, .evidence-value { font-size: 14px; line-height: 1.75; }
+.evidence-card { background: #f1f5fa; border-color: #c6d3e2; }
+.evidence-card .hint, .history, .source-snapshot, .crop-preview figcaption { font-size: 13px; }
+.source-link { background: #eaf0f7; color: #1e3a5f; min-height: 44px; padding: 8px 10px; white-space: normal; }
+.notice { font-size: 14px; line-height: 1.75; }
+.modal { background: #fff; max-width: 100%; }
+.modal-actions { flex-wrap: wrap; gap: 10px; }
+:is(button, a, input, select, textarea, summary):focus-visible { outline: 3px solid #1e3a5f; outline-offset: 3px; }
+@media (max-width: 960px) {
+  .project-layout { grid-template-columns: 1fr; }
+  .project-menu { display: flex; flex-wrap: wrap; gap: 8px; }
+  .project-menu button { flex: 1 1 180px; }
+  .coverage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .view-header, .library-toolbar { flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .library-filters { justify-content: flex-start; }
+  .library-filters input { max-width: none; }
+}
+@media (max-width: 720px) {
+  .app-shell { flex-direction: column; }
+  .sidebar { position: static; width: 100%; padding: 18px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .sidebar nav { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sidebar nav button { flex: 1 1 auto; }
+  .sidebar-footer, .sidebar .section-label { display: none; }
+  .main-view { width: 100%; margin-left: 0; padding: 24px 18px; }
+  h1 { font-size: 29px; }
+  .view-header { margin-bottom: 24px; }
+  .search-box { width: 100%; }
+  .filter-row input { min-width: min(180px, 100%); font-size: 16px; }
+  .paper-grid { grid-template-columns: minmax(0, 1fr); }
+  .settings-grid .form-row, .evidence-metadata { grid-template-columns: 1fr; }
+  .project-paper { align-items: flex-start; gap: 12px; }
+  .project-paper .paper-name { flex-basis: 100%; min-width: 0; }
+  .reading-view { height: auto; min-height: 100dvh; padding: 18px; }
+  .reading-layout { grid-template-columns: 1fr; overflow: visible; }
+  .reading-layout > :first-child { min-height: 65dvh; }
+  .evidence-panel { border-left: 0; border-top: 1px solid var(--border); max-height: none; overflow: visible; padding: 20px; }
+  .modal-shade { padding: 12px; }
+  .modal { padding: 20px; max-height: calc(100dvh - 24px); }
+  .modal-actions > button { flex: 1 1 auto; }
+  .task-list-card { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

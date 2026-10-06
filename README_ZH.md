@@ -165,3 +165,7 @@ npm run test:e2e
 阅读和工作区设计参考了 [Open Paper](https://github.com/khoj-ai/openpaper)、[Hana Paper Reader](https://github.com/TheEarlyWinter/hana-paper-reader)、[ChatPDF-Pro](https://github.com/juyou4/ChatPDF-Pro) 与 [Trace Research Paper Studio](https://github.com/Ahmet-Ruchan/trace-research-paper-studio) 等公开项目，没有复制这些阅读器的源码。[PDF.js](https://github.com/mozilla/pdf.js) 是实际依赖，采用 Apache-2.0 许可证。[Docling](https://github.com/docling-project/docling) 是后续可考虑的解析路线，本版没有集成。
 
 由 [cloudwallker](https://github.com/cloudwallker) 维护。本次源码发布尚未选择项目许可证，各依赖保留自身许可证；代码许可证不授予论文 PDF 的再分发权。
+
+## 界面体验
+
+本地论文阅读与比较工作台，提供易读的证据面板、清晰的键盘焦点和适配较小窗口的布局。
