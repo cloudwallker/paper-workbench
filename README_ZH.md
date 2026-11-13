@@ -42,6 +42,8 @@ npm run dev
 
 Electron 44 使用延迟安装机制：首次运行 `npm run dev` 时，导入 Electron 包可能触发运行时下载，因此依赖安装与首次启动需要联网。本地阅读无需开发网络服务器、模型服务或 API 密钥。
 
+当前锁定的 Electron 运行时为 **44.9.1**，已包含[受损 eMudhra 中间证书防护](https://github.com/electron/electron/security/advisories/GHSA-jr5w-w6x2-84p9)，覆盖 Chromium 网络请求和远程模型服务使用的 Node.js TLS 请求。已有桌面构建需要重新打包，才能包含更新后的运行时。
+
 `dev` 会先构建界面，再打开桌面窗口。修改源码后关闭窗口并重新运行即可；已有界面构建时，可运行 `npm start`。
 
 ### 构建本地 Windows 应用
@@ -142,6 +144,10 @@ npm run test:e2e
 ```
 
 尚未安装依赖时先运行 `npm ci`。启动器和运行包流程需要先打包。若开发沙箱 token 无法启动 Chromium，可在普通 Windows 用户终端运行桌面测试；应用自身 sandbox 保持开启。
+
+测试使用包含 IPv6 回环地址的本地 HTTP 材料。若系统代理拦截这些请求，可仅为测试进程设置 `NODE_USE_ENV_PROXY=0`；测试不需要连接外部模型服务。
+
+合成 PDF 测试材料在检出时不做文本换行转换，确保 Windows 与其他平台均保留文件内的原始二进制偏移。
 
 `PAPER_DATA_DIR` 可指定隔离数据目录，`PAPER_START_HIDDEN=1` 可隐藏测试窗口。仅重新生成合成 PDF 需要 Python 和 ReportLab，命令为 `python tests/fixtures/make_sample.py`；运行应用不需要 Python。质量检查另有前置条件和本地公开样本缓存，详见[质量验收](docs/质量验收.md)。
 

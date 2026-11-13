@@ -42,6 +42,8 @@ npm run dev
 
 Electron 44 installs its runtime lazily: the first `npm run dev` may download the Electron binary when importing the package. Dependency installation and the first launch therefore require network access. Local reading needs no development web server, model service, or API key.
 
+The locked Electron runtime is **44.9.1**, which includes the [mitigation for compromised eMudhra intermediate certificates](https://github.com/electron/electron/security/advisories/GHSA-jr5w-w6x2-84p9). This protects both Chromium networking and Node.js TLS requests used by remote model services. Rebuild existing desktop packages to include the updated runtime.
+
 `dev` builds the renderer and launches the desktop window. Close the window and run it again after changing source files. Once a renderer build exists, `npm start` opens it.
 
 ### Build a local Windows application
@@ -142,6 +144,10 @@ npm run test:e2e
 ```
 
 Run `npm ci` first if dependencies are not installed. Packaging is needed for the launcher and packaged-app flows. If a development sandbox token prevents Chromium from launching, run desktop tests from an ordinary Windows user terminal; the application's own sandbox remains enabled.
+
+Tests use local HTTP fixtures, including IPv6 loopback. If a host proxy intercepts these requests, set `NODE_USE_ENV_PROXY=0` for the test process; no external model service is required.
+
+The synthetic PDF fixtures are checked out without text line-ending conversion; their binary offsets must remain intact on Windows as well as other platforms.
 
 `PAPER_DATA_DIR` selects an isolated app data directory, and `PAPER_START_HIDDEN=1` hides the window for testing. Python and ReportLab are needed only to regenerate the synthetic PDF fixtures with `python tests/fixtures/make_sample.py`, not to run the app. The quality checks have separate prerequisites and locally cached public samples; see [Quality acceptance](docs/质量验收.md).
 
