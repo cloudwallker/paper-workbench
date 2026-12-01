@@ -175,3 +175,5 @@ Maintained by [cloudwallker](https://github.com/cloudwallker). No project licens
 ## Interface
 
 A local paper reading and comparison workspace with readable evidence panels, clear keyboard focus, and layouts that adapt to smaller windows.
+
+Use **清除筛选** in the library or **清除项目筛选** within a project to clear its title, tag and full-text filters together and return to page one.
