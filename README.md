@@ -175,3 +175,5 @@ Maintained by [cloudwallker](https://github.com/cloudwallker). No project licens
 ## Interface
 
 A local paper reading and comparison workspace with readable evidence panels, clear keyboard focus, and layouts that adapt to smaller windows.
+
+BibTeX exports preserve separate entries when document identifiers normalize to the same citation key. Repeated exports in the same order produce identical keys.
