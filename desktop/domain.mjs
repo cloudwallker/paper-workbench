@@ -163,5 +163,12 @@ export function exportMarkdown(task, documents, draft = '', { sourceRecords = {}
 
 export function exportBibtex(documents) {
   const escape = value => String(value).replace(/[{}\\]/g, ' ').replace(/\r?\n/g, ' ');
-  return documents.map(d => `@misc{paper_${d.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 24)},\n  title = {${escape(d.title)}},\n  note = {Imported local PDF; authors, year and DOI require manual completion}\n}`).join('\n\n');
+  const used = new Set();
+  return documents.map(d => {
+    const base = 'paper_' + (d.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 24) || 'document');
+    let key = base;
+    for (let suffix = 2; used.has(key); suffix++) key = base + '_' + suffix;
+    used.add(key);
+    return `@misc{${key},\n  title = {${escape(d.title)}},\n  note = {Imported local PDF; authors, year and DOI require manual completion}\n}`;
+  }).join('\n\n');
 }
