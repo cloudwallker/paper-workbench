@@ -40,7 +40,7 @@ npm ci
 npm run dev
 ```
 
-Electron 44 installs its runtime lazily: the first `npm run dev` may download the Electron binary when importing the package. Dependency installation and the first launch therefore require network access. Local reading needs no development web server, model service, or API key.
+The first `npm run dev` may download Electron 44 after the renderer builds successfully. A failed build stops before resolving the Electron runtime. Dependency installation and the first launch therefore require network access. Local reading needs no development web server, model service, or API key.
 
 The locked Electron runtime is **44.9.1**, which includes the [mitigation for compromised eMudhra intermediate certificates](https://github.com/electron/electron/security/advisories/GHSA-jr5w-w6x2-84p9). This protects both Chromium networking and Node.js TLS requests used by remote model services. Rebuild existing desktop packages to include the updated runtime.
 
@@ -183,3 +183,7 @@ BibTeX also distinguishes IDs that differ only in letter case. Titles are treate
 In the Markdown comparison table, select a source ID to jump to its snapshot in the same file. Repeated references share one target. Missing snapshots still display a review warning. Readers that strip HTML anchors can use text search for the same ID.
 
 Use **清除筛选** in the library or **清除项目筛选** within a project to clear its title, tag and full-text filters together and return to page one.
+
+## Match comparison papers to references
+
+The Markdown export includes a **BibTeX 引用键** list pairing each title with its citation key. Export BibTeX for the same task to reuse those keys. Entries that normalize to the same key are numbered in document order. Reordering the collection can change those suffixes.

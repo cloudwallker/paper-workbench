@@ -2,19 +2,21 @@ import { build } from 'vite';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import electron from 'electron';
 
 const scriptPath = fileURLToPath(import.meta.url);
 const projectDir = path.resolve(path.dirname(scriptPath), '..');
 
 // Development uses the same local assets, protocol and sandbox as production.
 // A failed build stops before launch, so a stale interface cannot look current.
-export async function startDevelopment({ buildRenderer = build, launch = spawn, electronPath = electron, environment = process.env } = {}) {
+export async function startDevelopment({ buildRenderer = build, launch = spawn, electronPath, environment = process.env } = {}) {
   await buildRenderer({ root: projectDir });
+  // Resolving Electron can start an installation. Wait for a successful build
+  // and skip it entirely when the caller supplies its own executable.
+  const executable = electronPath ?? (await import('electron')).default;
   const env = { ...environment };
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.PAPER_DEV_SERVER;
-  return launch(electronPath, [projectDir], { cwd: projectDir, stdio: 'inherit', env, windowsHide: true });
+  return launch(executable, [projectDir], { cwd: projectDir, stdio: 'inherit', env, windowsHide: true });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {

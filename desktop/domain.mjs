@@ -144,6 +144,12 @@ export function exportMarkdown(task, documents, draft = '', { sourceRecords = {}
       return safeCell(text) + (cell.sourceIds?.length ? ' ' + citations(cell.sourceIds) : '');
     }).join(' | ') + ' |');
   }
+  if (documents.length) {
+    lines.push('', '## BibTeX 引用键', '');
+    for (const { key, document } of citationEntries(documents)) {
+      lines.push('- `' + key + '` — ' + safeCell(document.title));
+    }
+  }
   lines.push('', '## 字段覆盖', '');
   for (const field of fields) {
     const stat = c.fields[field.key];
@@ -180,13 +186,21 @@ function bibtexTitle(value) {
     .replace(/[\\{}~^%&#_$]/gu, char => symbols[char] ?? '\\' + char);
 }
 
+// Base IDs are alphanumeric, so a generated "_N" suffix cannot collide
+// with a different base. Only the occurrence count per folded ID is needed.
+function* citationEntries(documents) {
+  const occurrences = new Map();
+  for (const document of documents) {
+    const base = 'paper_' + (document.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 24) || 'document');
+    const folded = base.toLowerCase();
+    const count = (occurrences.get(folded) ?? 0) + 1;
+    occurrences.set(folded, count);
+    yield { document, key: count === 1 ? base : base + '_' + count };
+  }
+}
+
 export function exportBibtex(documents) {
-  const used = new Set();
-  return documents.map(d => {
-    const base = 'paper_' + (d.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 24) || 'document');
-    let key = base;
-    for (let suffix = 2; used.has(key.toLowerCase()); suffix++) key = base + '_' + suffix;
-    used.add(key.toLowerCase());
+  return Array.from(citationEntries(documents), ({ document: d, key }) => {
     return `@misc{${key},\n  title = {${bibtexTitle(d.title)}},\n  note = {Imported local PDF; authors, year and DOI require manual completion}\n}`;
   }).join('\n\n');
 }
