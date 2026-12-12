@@ -161,14 +161,23 @@ export function exportMarkdown(task, documents, draft = '', { sourceRecords = {}
   return lines.join('\n');
 }
 
+function bibtexTitle(value) {
+  // Replace in one pass so generated TeX escapes are never reinterpreted.
+  const symbols = {
+    '\\': '\\textbackslash{}', '{': '\\textbraceleft{}', '}': '\\textbraceright{}',
+    '~': '\\textasciitilde{}', '^': '\\textasciicircum{}',
+  };
+  return String(value).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/gu, ' ')
+    .replace(/[\\{}~^%&#_$]/gu, char => symbols[char] ?? '\\' + char);
+}
+
 export function exportBibtex(documents) {
-  const escape = value => String(value).replace(/[{}\\]/g, ' ').replace(/\r?\n/g, ' ');
   const used = new Set();
   return documents.map(d => {
     const base = 'paper_' + (d.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 24) || 'document');
     let key = base;
-    for (let suffix = 2; used.has(key); suffix++) key = base + '_' + suffix;
-    used.add(key);
-    return `@misc{${key},\n  title = {${escape(d.title)}},\n  note = {Imported local PDF; authors, year and DOI require manual completion}\n}`;
+    for (let suffix = 2; used.has(key.toLowerCase()); suffix++) key = base + '_' + suffix;
+    used.add(key.toLowerCase());
+    return `@misc{${key},\n  title = {${bibtexTitle(d.title)}},\n  note = {Imported local PDF; authors, year and DOI require manual completion}\n}`;
   }).join('\n\n');
 }

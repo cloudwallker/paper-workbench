@@ -177,3 +177,5 @@ Maintained by [cloudwallker](https://github.com/cloudwallker). No project licens
 A local paper reading and comparison workspace with readable evidence panels, clear keyboard focus, and layouts that adapt to smaller windows.
 
 BibTeX exports preserve separate entries when document identifiers normalize to the same citation key. Repeated exports in the same order produce identical keys.
+
+BibTeX also distinguishes IDs that differ only in letter case. Titles are treated as plain text. Symbols such as `%`, `&` and `_` receive TeX escapes, braces and backslashes remain printable, and line breaks become spaces.

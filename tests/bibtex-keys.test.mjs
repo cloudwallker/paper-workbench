@@ -12,3 +12,17 @@ test('BibTeX entries keep unique stable keys after ID cleanup and truncation', (
   assert.equal(exportBibtex(documents), output);
   assert.equal(exportBibtex([]), '');
 });
+
+test('BibTeX keeps title symbols literal and avoids case-only key collisions', () => {
+  const output = exportBibtex([
+    { id: 'Doc', title: 'A&B_1: 50% #2 $3\r\n{X} \\alpha ~ ^ 中文' },
+    { id: 'doc', title: 'Single }\u2028line' },
+    { id: 'DOC', title: 'Third' },
+  ]);
+  assert.deepEqual([...output.matchAll(/@misc\{([^,]+),/g)].map(m => m[1]),
+    ['paper_Doc', 'paper_doc_2', 'paper_DOC_3']);
+  assert.equal(output.split('\n')[1],
+    '  title = {A\\&B\\_1: 50\\% \\#2 \\$3 \\textbraceleft{}X\\textbraceright{} ' +
+    '\\textbackslash{}alpha \\textasciitilde{} \\textasciicircum{} 中文},');
+  assert.ok(output.includes('title = {Single \\textbraceright{} line}'));
+});
