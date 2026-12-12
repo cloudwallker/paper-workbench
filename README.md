@@ -176,4 +176,10 @@ Maintained by [cloudwallker](https://github.com/cloudwallker). No project licens
 
 A local paper reading and comparison workspace with readable evidence panels, clear keyboard focus, and layouts that adapt to smaller windows.
 
+BibTeX exports preserve separate entries when document identifiers normalize to the same citation key. Repeated exports in the same order produce identical keys.
+
+BibTeX also distinguishes IDs that differ only in letter case. Titles are treated as plain text. Symbols such as `%`, `&` and `_` receive TeX escapes, braces and backslashes remain printable, and line breaks become spaces.
+
+In the Markdown comparison table, select a source ID to jump to its snapshot in the same file. Repeated references share one target. Missing snapshots still display a review warning. Readers that strip HTML anchors can use text search for the same ID.
+
 Use **清除筛选** in the library or **清除项目筛选** within a project to clear its title, tag and full-text filters together and return to page one.

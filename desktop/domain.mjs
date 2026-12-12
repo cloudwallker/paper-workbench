@@ -117,6 +117,13 @@ function safeCell(value) { return String(value ?? '').replaceAll('&', '&amp;').r
 export function exportMarkdown(task, documents, draft = '', { sourceRecords = {}, partialReview = '', additionalSourceIds = [], draftKind = '' } = {}) {
   const c = coverage(task);
   const byId = new Map(documents.map(d => [d.id, d]));
+  const refs = [...new Set([...task.items.flatMap(i => i.result?.cells.flatMap(cell => [...(cell.sourceIds ?? []), ...factsOf(cell).flatMap(fact => fact.sourceIds)]) ?? []), ...additionalSourceIds])];
+  // Only generated numbers become URL fragments, never an imported source ID.
+  const sourceAnchors = new Map(refs.map((ref, i) => [ref, `evidence-${i + 1}`]));
+  const citations = (ids = []) => [...new Set(ids)].map(id => {
+    const label = safeCell(id).replace(/([\[\]])/g, '\\$1');
+    return `[${label}](#${sourceAnchors.get(id)})`;
+  }).join(', ');
   const fields = task.fields ?? FIELDS;
   const statuses = { supported: '有证据', not_reported: '未报告', insufficient: '证据不足' };
   const lines = [`# ${task.question}`, '', `范围：快照 ${c.total} 篇；处理完成 ${c.done}/${c.total}，失败 ${c.failed}，未处理 ${c.pending}，结果未知 ${c.unknown}。`,
@@ -129,9 +136,12 @@ export function exportMarkdown(task, documents, draft = '', { sourceRecords = {}
       const cell = item.result?.cells.find(c => c.field === field.key);
       if (!cell) return safeCell(`状态：${item.status}`);
       const facts = factsOf(cell);
-      if (facts.length) return facts.map(fact => safeCell(fact.value + (fact.condition ? `（${fact.condition}）` : '') + ` [${fact.sourceIds.join(', ')}]`)).join('<br>');
-      const refs = cell.sourceIds?.length ? ' [' + cell.sourceIds.join(', ') + ']' : '';
-      return safeCell((cell.value || statuses[cell.status] || cell.status) + (cell.condition ? `（${cell.condition}）` : '') + refs);
+      if (facts.length) return facts.map(fact => {
+        const text = safeCell(fact.value + (fact.condition ? `（${fact.condition}）` : ''));
+        return text + ' ' + citations(fact.sourceIds);
+      }).join('<br>');
+      const text = (cell.value || statuses[cell.status] || cell.status) + (cell.condition ? `（${cell.condition}）` : '');
+      return safeCell(text) + (cell.sourceIds?.length ? ' ' + citations(cell.sourceIds) : '');
     }).join(' | ') + ' |');
   }
   lines.push('', '## 字段覆盖', '');
@@ -148,10 +158,9 @@ export function exportMarkdown(task, documents, draft = '', { sourceRecords = {}
   lines.push('', '## 原始来源', '');
   const records=Object.fromEntries(Object.values(task.sources ?? {}).flat().map(s=>[s.id,s]));
   for(const [id,record] of Object.entries(sourceRecords))records[id]={...records[id],...record};
-  const refs = [...new Set([...task.items.flatMap(i => i.result?.cells.flatMap(cell => [...(cell.sourceIds ?? []), ...factsOf(cell).flatMap(fact => fact.sourceIds)]) ?? []), ...additionalSourceIds])];
   for (const ref of refs) {
     const source=records[ref],page=source?.page ?? sourcePage(ref);
-    lines.push(`- ${ref}${page ? `：PDF 物理页 ${page}` : '：来源页未知'}；印刷页码：${source?.pageLabel || source?.label || 'PDF 未提供'}；解析版本：${source?.parseVersion || '未记录'}。`);
+    lines.push(`- <a id="${sourceAnchors.get(ref)}"></a>${safeCell(ref)}${page ? `：PDF 物理页 ${page}` : '：来源页未知'}；印刷页码：${source?.pageLabel || source?.label || 'PDF 未提供'}；解析版本：${source?.parseVersion || '未记录'}。`);
     if(source?.fingerprint)lines.push(`  文件指纹：${source.fingerprint}`);
     if(source?.rect)lines.push(`  归一化坐标：[${source.rect.join(', ')}]`);
     if(source?.text)lines.push('',...source.text.split(/\r?\n/).map(line=>`> ${line}`),'');
@@ -161,7 +170,23 @@ export function exportMarkdown(task, documents, draft = '', { sourceRecords = {}
   return lines.join('\n');
 }
 
+function bibtexTitle(value) {
+  // Replace in one pass so generated TeX escapes are never reinterpreted.
+  const symbols = {
+    '\\': '\\textbackslash{}', '{': '\\textbraceleft{}', '}': '\\textbraceright{}',
+    '~': '\\textasciitilde{}', '^': '\\textasciicircum{}',
+  };
+  return String(value).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/gu, ' ')
+    .replace(/[\\{}~^%&#_$]/gu, char => symbols[char] ?? '\\' + char);
+}
+
 export function exportBibtex(documents) {
-  const escape = value => String(value).replace(/[{}\\]/g, ' ').replace(/\r?\n/g, ' ');
-  return documents.map(d => `@misc{paper_${d.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 24)},\n  title = {${escape(d.title)}},\n  note = {Imported local PDF; authors, year and DOI require manual completion}\n}`).join('\n\n');
+  const used = new Set();
+  return documents.map(d => {
+    const base = 'paper_' + (d.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 24) || 'document');
+    let key = base;
+    for (let suffix = 2; used.has(key.toLowerCase()); suffix++) key = base + '_' + suffix;
+    used.add(key.toLowerCase());
+    return `@misc{${key},\n  title = {${bibtexTitle(d.title)}},\n  note = {Imported local PDF; authors, year and DOI require manual completion}\n}`;
+  }).join('\n\n');
 }
