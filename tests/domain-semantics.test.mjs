@@ -74,3 +74,27 @@ test('缺失字段不会创造事实，旧单元格仍可导出', () => {
   const task = { question: 'Q?', documentIds: ['a'], fields, items: [{ documentId: 'a', status: 'done', result: { cells: [supported('70%', 'Legacy condition', ['a:p1:c0'])] } }] };
   assert.match(exportMarkdown(task, [{ id: 'a', title: 'Legacy paper' }]), /70%（Legacy condition） \[a:p1:c0\]/);
 });
+
+test('每个 Markdown 事实可跳转到去重后的原文，附加和缺失的来源也有独立锚点', () => {
+  const a = 'a:p1:c0', b = 'a:p2:c0', extra = 'ev:extra:r1';
+  const task = {
+    question: 'Q?', documentIds: ['a'], fields,
+    items: [{ documentId: 'a', status: 'done', result: { cells: [
+      { ...supported('Summary', '', [a, b]), facts: [
+        { value: 'one', sourceIds: [a, b, a] },
+        { value: 'two', sourceIds: [a] },
+      ] },
+    ] } }],
+  };
+  const markdown = exportMarkdown(task, [{ id: 'a', title: 'Paper A' }], '', {
+    additionalSourceIds: [extra, a],
+    sourceRecords: { [a]: { text: 'Original sentence', page: 1 } },
+  });
+  assert.ok(markdown.includes('one [a:p1:c0](#evidence-1), [a:p2:c0](#evidence-2)<br>two [a:p1:c0](#evidence-1)'));
+  assert.deepEqual([...markdown.matchAll(/<a id="([^"]+)"><\/a>/g)].map(match => match[1]),
+                   ['evidence-1', 'evidence-2', 'evidence-3']);
+  assert.match(markdown, /evidence-1"><\/a>a:p1:c0.*PDF 物理页 1/);
+  assert.match(markdown, /> Original sentence/);
+  assert.match(markdown, /evidence-3"><\/a>ev:extra:r1/);
+  assert.match(markdown, /原文快照未找到/);
+});

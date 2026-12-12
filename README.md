@@ -179,3 +179,5 @@ A local paper reading and comparison workspace with readable evidence panels, cl
 BibTeX exports preserve separate entries when document identifiers normalize to the same citation key. Repeated exports in the same order produce identical keys.
 
 BibTeX also distinguishes IDs that differ only in letter case. Titles are treated as plain text. Symbols such as `%`, `&` and `_` receive TeX escapes, braces and backslashes remain printable, and line breaks become spaces.
+
+In the Markdown comparison table, select a source ID to jump to its snapshot in the same file. Repeated references share one target. Missing snapshots still display a review warning. Readers that strip HTML anchors can use text search for the same ID.
