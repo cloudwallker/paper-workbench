@@ -80,10 +80,15 @@ export function createStore(path) {
       }
       return hits;
     },
-    listDocuments({ projectId, search = '', tag='',fullText=false,metadataOnly=false,offset = 0, limit = 40 } = {}) {
+    listDocuments({ projectId, hasConfirmedEvidence, search = '', tag='',fullText=false,metadataOnly=false,offset = 0, limit = 40 } = {}) {
       if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 200) throw new Error('无效分页');
       const where = [fullText===true ? '(d.title LIKE ? OR EXISTS(SELECT 1 FROM json_each(d.pages) p WHERE json_extract(p.value,\'$.text\') LIKE ?))' : 'd.title LIKE ?']; const args = [`%${search}%`,...(fullText===true?[`%${search}%`]:[])];
       if(typeof fullText==='string' && fullText){where.push("EXISTS(SELECT 1 FROM json_each(d.pages) p WHERE json_extract(p.value,'$.text') LIKE ?)");args.push(`%${fullText}%`);}
+      if (hasConfirmedEvidence !== undefined) {
+        if (typeof hasConfirmedEvidence !== 'boolean') throw new Error('无效证据筛选');
+        const confirmed = 'EXISTS(SELECT 1 FROM evidence e WHERE e.document_id=d.id AND e.deleted=0 AND e.confirmed=1)';
+        where.push(hasConfirmedEvidence ? confirmed : 'NOT ' + confirmed);
+      }
       if (tag) {where.push('EXISTS(SELECT 1 FROM json_each(d.tags) t WHERE t.value=?)');args.push(tag);}
       if (projectId) { where.push('d.id IN (SELECT document_id FROM project_documents WHERE project_id=?)'); args.push(projectId); }
       const condition = where.join(' AND ');

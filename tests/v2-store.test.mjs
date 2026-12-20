@@ -120,3 +120,20 @@ test('第二版：增量子集刷新保持显式授权范围，不自动纳入�
   const c=store.addDocument({id:'c',sha256:'sha-c',title:'C',fileName:'c.pdf'});store.addToProject(p.id,[c.id]);
   assert.deepEqual(store.refreshTask(task.id).documentIds,[b.id]);assert.equal(store.getTask(task.id).documentIds.includes(a.id),false);
 });
+
+test('文献库按确认的证据过滤，忽略已删除和未确认记录', async t => {
+  const {store,a,b,p} = setup(t);
+  const {validateCall} = await import('../desktop/ipc-validation.mjs');
+  assert.doesNotThrow(() => validateCall('listDocuments', [{hasConfirmedEvidence:false}]));
+  assert.throws(() => validateCall('listDocuments', [{hasConfirmedEvidence:'false'}]));
+  store.saveEvidence({documentId:b.id,page:1,text:'Unverified',field:'method',value:'test',condition:'A',confirmed:false});
+  const item = evidence(store,a.id);
+  const confirmed = store.listDocuments({hasConfirmedEvidence:true,projectId:p.id,metadataOnly:true});
+  assert.deepEqual(confirmed.items.map(d=>d.id),[a.id]);
+  assert.equal(store.listDocuments({hasConfirmedEvidence:true,search:'Beta'}).total,0);
+  assert.deepEqual(store.listDocuments({hasConfirmedEvidence:false}).items.map(d=>d.id),[b.id]);
+  store.deleteEvidence(item.id);
+  const page = store.listDocuments({hasConfirmedEvidence:false,limit:1});
+  assert.equal(page.items.length,1);
+  assert.equal(page.total,2);
+});
