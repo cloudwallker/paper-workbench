@@ -137,3 +137,31 @@ test('文献库按确认的证据过滤，忽略已删除和未确认记录', as
   assert.equal(page.items.length,1);
   assert.equal(page.total,2);
 });
+
+test('文献库按论文统计确认覆盖，先应用全文、标签与项目范围，再筛选证据和分页', async t => {
+  const {store,a,b,p} = setup(t);
+  const {validateCall} = await import('../desktop/ipc-validation.mjs');
+  const options = {includeEvidenceCounts:true,metadataOnly:true,limit:1};
+  assert.doesNotThrow(() => validateCall('listDocuments', [{includeEvidenceCounts:true}]));
+  assert.throws(() => validateCall('listDocuments', [{includeEvidenceCounts:1}]));
+  assert.throws(() => store.listDocuments({includeEvidenceCounts:'true'}));
+  const first = evidence(store,a.id);
+  const second = evidence(store,a.id,'result','12 ms');
+  store.saveEvidence({documentId:b.id,page:1,text:'Draft',field:'method',value:'draft',confirmed:false});
+  store.addDocument({id:'c',sha256:'hash-c',title:'Gamma',fileName:'c.pdf'});
+  const browse = extra => store.listDocuments({...options,...extra});
+  assert.equal('evidenceCounts' in store.listDocuments(),false);
+  assert.deepEqual(browse({offset:2}).evidenceCounts,{withConfirmed:1,withoutConfirmed:2});
+  const filtered = browse({projectId:p.id,hasConfirmedEvidence:false});
+  assert.deepEqual(filtered.evidenceCounts,{withConfirmed:1,withoutConfirmed:1});
+  assert.equal(filtered.total,1);
+  assert.equal(filtered.items[0].id,b.id);
+  assert.deepEqual(browse({search:'Alpha',fullText:'retrieval'}).evidenceCounts,{withConfirmed:1,withoutConfirmed:0});
+  assert.deepEqual(browse({tag:'absent'}).evidenceCounts,{withConfirmed:0,withoutConfirmed:0});
+  store.deleteEvidence(first.id);
+  assert.equal(browse({}).evidenceCounts.withConfirmed,1);
+  store.deleteEvidence(second.id);
+  const empty = browse({hasConfirmedEvidence:true});
+  assert.equal(empty.total,0);
+  assert.deepEqual(empty.evidenceCounts,{withConfirmed:0,withoutConfirmed:3});
+});

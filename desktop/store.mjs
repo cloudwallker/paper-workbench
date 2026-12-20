@@ -80,21 +80,33 @@ export function createStore(path) {
       }
       return hits;
     },
-    listDocuments({ projectId, hasConfirmedEvidence, search = '', tag='',fullText=false,metadataOnly=false,offset = 0, limit = 40 } = {}) {
+    listDocuments({ projectId, hasConfirmedEvidence, includeEvidenceCounts = false, search = '', tag='',fullText=false,metadataOnly=false,offset = 0, limit = 40 } = {}) {
       if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 200) throw new Error('无效分页');
       const where = [fullText===true ? '(d.title LIKE ? OR EXISTS(SELECT 1 FROM json_each(d.pages) p WHERE json_extract(p.value,\'$.text\') LIKE ?))' : 'd.title LIKE ?']; const args = [`%${search}%`,...(fullText===true?[`%${search}%`]:[])];
       if(typeof fullText==='string' && fullText){where.push("EXISTS(SELECT 1 FROM json_each(d.pages) p WHERE json_extract(p.value,'$.text') LIKE ?)");args.push(`%${fullText}%`);}
-      if (hasConfirmedEvidence !== undefined) {
-        if (typeof hasConfirmedEvidence !== 'boolean') throw new Error('无效证据筛选');
-        const confirmed = 'EXISTS(SELECT 1 FROM evidence e WHERE e.document_id=d.id AND e.deleted=0 AND e.confirmed=1)';
-        where.push(hasConfirmedEvidence ? confirmed : 'NOT ' + confirmed);
-      }
+      if (hasConfirmedEvidence !== undefined && typeof hasConfirmedEvidence !== 'boolean') throw new Error('无效证据筛选');
+      if (typeof includeEvidenceCounts !== 'boolean') throw new Error('无效证据统计选项');
       if (tag) {where.push('EXISTS(SELECT 1 FROM json_each(d.tags) t WHERE t.value=?)');args.push(tag);}
       if (projectId) { where.push('d.id IN (SELECT document_id FROM project_documents WHERE project_id=?)'); args.push(projectId); }
-      const condition = where.join(' AND ');
+      // Count documents once across the searched collection, before applying
+      // the evidence toggle or pagination. Other callers keep the cheaper count.
+      const confirmed = 'EXISTS(SELECT 1 FROM evidence e WHERE e.document_id=d.id AND e.deleted=0 AND e.confirmed=1)';
+      const scope = where.join(' AND ');
+      const condition = hasConfirmedEvidence === undefined ? scope
+        : scope + (hasConfirmedEvidence ? ' AND ' : ' AND NOT ') + confirmed;
+      let total, evidenceCounts;
+      if (includeEvidenceCounts) {
+        const counts = get(`SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE ${confirmed}) AS covered
+                            FROM documents d WHERE ${scope}`, ...args);
+        evidenceCounts = {withConfirmed: counts.covered, withoutConfirmed: counts.n - counts.covered};
+        total = hasConfirmedEvidence === undefined ? counts.n
+          : hasConfirmedEvidence ? counts.covered : evidenceCounts.withoutConfirmed;
+      } else {
+        total = get(`SELECT COUNT(*) AS n FROM documents d WHERE ${condition}`, ...args).n;
+      }
       const columns=metadataOnly?"d.id,d.sha256,d.title,d.file_name,d.page_count,d.revision,d.read_page,d.parse_error,d.created_at,d.tags,d.parse_version,EXISTS(SELECT 1 FROM json_each(d.pages) p WHERE length(trim(json_extract(p.value,'$.text')))>0) AS has_text":'d.*';
       return { items: all(`SELECT ${columns} FROM documents d WHERE ${condition} ORDER BY created_at DESC,id LIMIT ? OFFSET ?`, ...args, limit, offset).map(r=>({...document(r),...(metadataOnly?{hasText:!!r.has_text}: {})})),
-        total: get(`SELECT COUNT(*) AS n FROM documents d WHERE ${condition}`, ...args).n };
+        total, ...(includeEvidenceCounts ? {evidenceCounts} : {}) };
     },
     savePages(id, pages, pageCount, parseError = '') {
       // A parse replaces the complete physical document. Empty text on a

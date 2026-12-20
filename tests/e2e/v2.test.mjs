@@ -127,6 +127,41 @@ test('第二版：跨页任意子集冻结范围、规则与修订差异', { tim
   });
 });
 
+test('文献库跨页统计证据覆盖，切换筛选、空结果和一键清除保持一致', {timeout:60000}, async () => {
+  await withApp(42, async ({page, seeded}) => {
+    const covered = page.getByRole('button', {name:/已有确认的证据/});
+    const pending = page.getByRole('button', {name:/暂无确认的证据/});
+    await expect(pending).toContainText('42 篇');
+    await page.evaluate(async id => {
+      for (const field of ['method','result']) {
+        await window.paperApi.saveEvidence({documentId:id,page:1,text:'Method A uses adaptive top-k.',field,value:'测试记录',confirmed:true});
+      }
+    },seeded.ids[0]);
+    await page.reload();
+    await expect(covered).toContainText('1 篇');
+    await expect(pending).toContainText('41 篇');
+    await page.getByRole('button',{name:'下一页',exact:true}).click();
+    await expect(page.locator('.pagination')).toContainText('41–42 / 42');
+    await covered.click();
+    await expect(covered).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.paper-card')).toHaveCount(1);
+    await expect(page.getByRole('button',{name:'打开 第二版论文 001'})).toBeVisible();
+    await pending.click();
+    await expect(covered).toHaveAttribute('aria-pressed','false');
+    await expect(page.locator('.pagination')).toContainText('1–40 / 41');
+    await page.getByLabel('搜索论文').fill('论文 001');
+    await expect(page.getByRole('heading',{name:'没有匹配的论文'})).toBeVisible();
+    await expect(covered).toContainText('1 篇');
+    await expect(pending).toContainText('0 篇');
+    await page.getByRole('button',{name:'清除筛选'}).click();
+    await expect(page.locator('.pagination')).toContainText('1–40 / 42');
+    await expect(page.getByLabel('搜索论文')).toHaveValue('');
+    await expect(pending).toHaveAttribute('aria-pressed','false');
+    await expect(pending).toContainText('41 篇');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  });
+});
+
 test('第二版：文献标签和全文筛选生效，备份不包含凭据', { timeout: 60000 }, async () => {
   await withApp(2, async ({ app, page, dataDir, seeded }) => {
     await page.getByRole('button', { name: '打开 第二版论文 001', exact: true }).click();

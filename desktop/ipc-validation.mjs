@@ -18,8 +18,9 @@ function boolean(value) { if (typeof value !== 'boolean') throw invalid(); }
 function optional(value, fn) { if (value !== undefined) fn(value); }
 function options(value) {
   if (value === undefined) return;
-  shape(value, ['projectId', 'search', 'offset', 'limit','tag','fullText','hasConfirmedEvidence']);
+  shape(value, ['projectId', 'search', 'offset', 'limit','tag','fullText','hasConfirmedEvidence','includeEvidenceCounts']);
   optional(value.hasConfirmedEvidence, boolean);
+  optional(value.includeEvidenceCounts, boolean);
   optional(value.projectId, id); optional(value.search, v => string(v, 2000, true));
   optional(value.tag,v=>string(v,100,true));optional(value.fullText,v=>{if(typeof v==='string')string(v,2000,true);else boolean(v);});
   optional(value.offset, v => integer(v, 0)); optional(value.limit, v => integer(v, 1, 200));

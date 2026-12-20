@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './bridge';
 import { extractPages } from './pdf';
-import type { Evidence, Job, PaperDocument, Project, SelectionSource, Settings, Task } from './types';
+import type { Evidence, EvidenceCounts, Job, PaperDocument, Project, SelectionSource, Settings, Task } from './types';
 import PaperReader from './components/PaperReader';
 import EvidencePanel from './components/EvidencePanel';
 import SettingsView from './components/SettingsView';
@@ -13,6 +13,7 @@ type View = 'library' | 'projects' | 'tasks' | 'settings';
 export default function App() {
   const [view, setView] = useState<View>('library');
   const [documents, setDocuments] = useState<PaperDocument[]>([]), [total, setTotal] = useState(0), [offset, setOffset] = useState(0), [search, setSearch] = useState('');
+  const [evidenceCounts, setEvidenceCounts] = useState<EvidenceCounts>();
   const [hasConfirmedEvidence,setHasConfirmedEvidence] = useState<boolean | undefined>();
   const [tag,setTag]=useState(''),[fullText,setFullText]=useState('');
   const [known, setKnown] = useState<Record<string, PaperDocument>>({}), [projects, setProjects] = useState<Project[]>([]), [tasks, setTasks] = useState<Task[]>([]);
@@ -34,7 +35,7 @@ export default function App() {
   useEffect(() => { refresh().catch(onError); }, []);
   useEffect(() => {
     let active = true;
-    api.listDocuments({search,tag,fullText,hasConfirmedEvidence,offset,limit:40}).then(result => {
+    api.listDocuments({search,tag,fullText,hasConfirmedEvidence,includeEvidenceCounts:true,offset,limit:40}).then(result => {
       if (!active) return;
       if (offset && offset >= result.total) {
         setOffset(Math.max(0, Math.ceil(result.total / 40) - 1) * 40);
@@ -42,6 +43,7 @@ export default function App() {
       }
       setDocuments(result.items);
       setTotal(result.total);
+      setEvidenceCounts(result.evidenceCounts);
       remember(result.items);
     }).catch(error => { if (active) onError(error); });
     return () => { active = false; };
@@ -94,10 +96,10 @@ export default function App() {
       {progress && <div role="status" className="parse-progress"><span className="live-dot"/>{progress}</div>}
       {view==='library' && !document && <><header className="view-header"><div><span className="eyebrow">你的研究，从一篇论文开始</span><h1>我的文献库</h1><p>读原文，留下证据，再把论文连接成观点。</p></div><button className="primary" disabled={importing} onClick={importPapers}><Icon name="upload" size={17}/>{importing?'导入处理中…':'导入 PDF'}</button></header><div className="library-toolbar"><strong>{total} 篇论文</strong><div className="search-box"><Icon name="search" size={18}/><input aria-label="搜索论文" placeholder="搜索论文标题" value={search} onChange={e => {setSearch(e.target.value);setOffset(0);}}/></div></div><div className="filter-row library-filters"><input aria-label="标签筛选" placeholder="按标签筛选" value={tag} onChange={e=>{setTag(e.target.value);setOffset(0);}}/><input aria-label="全文筛选" placeholder="在全部论文的解析全文中筛选" value={fullText} onChange={e=>{setFullText(e.target.value);setOffset(0);}}/><button className="secondary" aria-pressed={hasConfirmedEvidence===true} onClick={() => {
         setHasConfirmedEvidence(hasConfirmedEvidence===true ? undefined : true); setOffset(0);
-      }}>{hasConfirmedEvidence===true?'✓ ':''}已有确认的证据</button>
+      }}>{hasConfirmedEvidence===true?'✓ ':''}已有确认的证据{evidenceCounts && `（${evidenceCounts.withConfirmed} 篇）`}</button>
       <button className="secondary" aria-pressed={hasConfirmedEvidence===false} onClick={() => {
         setHasConfirmedEvidence(hasConfirmedEvidence===false ? undefined : false); setOffset(0);
-      }}>{hasConfirmedEvidence===false?'✓ ':''}暂无确认的证据</button>
+      }}>{hasConfirmedEvidence===false?'✓ ':''}暂无确认的证据{evidenceCounts && `（${evidenceCounts.withoutConfirmed} 篇）`}</button>
       {libraryFiltered && <button className="secondary" onClick={() => {
         setSearch(''); setTag(''); setFullText(''); setHasConfirmedEvidence(undefined); setOffset(0);
       }}>清除筛选</button>}</div>

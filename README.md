@@ -191,3 +191,5 @@ The Markdown export includes a **BibTeX 引用键** list pairing each title with
 ## Find papers that still need evidence
 
 Use **暂无确认的证据** in the library to find papers with no confirmed evidence or **已有确认的证据** to review those with confirmed records. Deleted and unconfirmed records do not qualify. Combine either filter with title, tag or full-text search. Select the same button again to clear it.
+
+Both buttons show counts across all pages for the current title, tag and full-text filters. Selecting one group keeps the other count visible. A paper with several confirmed records counts once. Removing its last confirmed record moves it back to the group awaiting evidence.
